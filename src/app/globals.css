@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --paper-ivory: #FFFFFF;
+  --soft-grey: #F5F5F5;
+  --ink-black: #212121;
+  --vintage-cherry: #941F35;
+  --forest-green: #25483B;
+  --hairline: rgba(33, 33, 33, 0.12);
+}
+
+@theme inline {
+  --color-paper-ivory: var(--paper-ivory);
+  --color-soft-grey: var(--soft-grey);
+  --color-ink-black: var(--ink-black);
+  --color-vintage-cherry: var(--vintage-cherry);
+  --color-forest-green: var(--forest-green);
+  --color-hairline: var(--hairline);
+
+  --color-background: var(--paper-ivory);
+  --color-foreground: var(--ink-black);
+
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--paper-ivory);
+  color: var(--ink-black);
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--vintage-cherry);
+  color: var(--paper-ivory);
+}

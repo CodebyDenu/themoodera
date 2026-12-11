@@ -1,0 +1,119 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { COLLECTIONS, type StoreProduct } from "@/lib/catalog";
+import { ProductCard } from "@/components/ProductCard";
+
+type SortOption = "featured" | "price-asc" | "price-desc";
+
+interface CatalogBrowserProps {
+  products: StoreProduct[];
+  activeCollectionSlug?: string;
+  isLive: boolean;
+}
+
+export function CatalogBrowser({
+  products,
+  activeCollectionSlug,
+  isLive,
+}: CatalogBrowserProps) {
+  const [sortBy, setSortBy] = useState<SortOption>("featured");
+
+  const sortedProducts = useMemo(() => {
+    const copy = [...products];
+    if (sortBy === "price-asc") {
+      copy.sort(
+        (a, b) =>
+          (a.variants[0]?.unitPrice.value ?? 0) -
+          (b.variants[0]?.unitPrice.value ?? 0)
+      );
+    } else if (sortBy === "price-desc") {
+      copy.sort(
+        (a, b) =>
+          (b.variants[0]?.unitPrice.value ?? 0) -
+          (a.variants[0]?.unitPrice.value ?? 0)
+      );
+    }
+    return copy;
+  }, [products, sortBy]);
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 pb-20">
+      {/* Collection Navigation + Count + Minimal Sort */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 mb-10">
+        <nav
+          aria-label="Collection filter"
+          className="flex items-center gap-6 overflow-x-auto no-scrollbar"
+        >
+          <Link
+            href="/shop"
+            className={`whitespace-nowrap py-1 text-[12px] font-sans font-medium tracking-[0.08em] uppercase transition-colors duration-200 border-b ${
+              !activeCollectionSlug
+                ? "border-vintage-cherry text-vintage-cherry"
+                : "border-transparent text-ink-black/70 hover:text-ink-black"
+            }`}
+          >
+            All Pieces
+          </Link>
+          {COLLECTIONS.map((col) => {
+            const isActive = activeCollectionSlug === col.slug;
+            return (
+              <Link
+                key={col.slug}
+                href={`/collections/${col.slug}`}
+                className={`whitespace-nowrap py-1 text-[12px] font-sans font-medium tracking-[0.08em] uppercase transition-colors duration-200 border-b ${
+                  isActive
+                    ? "border-vintage-cherry text-vintage-cherry"
+                    : "border-transparent text-ink-black/70 hover:text-ink-black"
+                }`}
+              >
+                {col.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center justify-between md:justify-end gap-6 text-[12px] font-sans">
+          <span className="text-ink-black/60 tracking-[0.04em] tabular-nums">
+            {sortedProducts.length}{" "}
+            {sortedProducts.length === 1 ? "piece" : "pieces"}
+          </span>
+
+          <label className="flex items-center gap-2 text-ink-black/75">
+            <span className="uppercase tracking-[0.08em] text-[11px] text-ink-black/55">
+              Sort
+            </span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="bg-transparent font-sans text-[12px] font-medium text-ink-black focus:outline-none cursor-pointer pr-1"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {/* Product Grid — 2 cols mobile, 3 tablet, 4 desktop */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14">
+        {sortedProducts.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
+      </div>
+
+      {/* Transparent Dev Fixture Notice */}
+      {!isLive && (
+        <p className="mt-14 pt-6 border-t border-hairline text-[11px] font-sans tracking-[0.04em] text-ink-black/55 text-center">
+          Development Catalog Preview — Connect{" "}
+          <code className="font-mono">
+            NEXT_PUBLIC_FOURTHWALL_STOREFRONT_TOKEN
+          </code>{" "}
+          to load live Fourthwall product photography, variants, and inventory.
+        </p>
+      )}
+    </div>
+  );
+}
