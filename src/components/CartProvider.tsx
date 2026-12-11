@@ -107,7 +107,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const isLiveCart = hasStorefrontToken();
   const [items, setItems] = useState<CartLineItem[]>([]);
   const [cartId, setCartId] = useState<string | null>(null);
-  const [currency, setCurrencyState] = useState<SupportedCurrency>("USD");
+  const [currency, setCurrencyState] = useState<SupportedCurrency>("GBP");
   const [catalogProducts, setCatalogProducts] = useState<StoreProduct[]>(
     isLiveCart ? [] : FIXTURE_PRODUCTS
   );
@@ -171,7 +171,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           ? urlCurrency
           : savedCurrency && isSupportedCurrency(savedCurrency)
             ? savedCurrency
-            : "USD";
+            : "GBP";
 
       if (urlCurrency && isSupportedCurrency(urlCurrency)) {
         try {
@@ -253,7 +253,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     (
       variantId: string | undefined,
       fallbackPrice: number,
-      fallbackCurrency = "USD"
+      fallbackCurrency = "GBP"
     ) => {
       if (variantId && variantPrices[variantId]) {
         return variantPrices[variantId];

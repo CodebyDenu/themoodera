@@ -79,7 +79,7 @@ export function buildProductJsonLd(product: StoreProduct) {
     .filter((p) => Number.isFinite(p) && p > 0);
   const minPrice = prices.length > 0 ? Math.min(...prices) : undefined;
   const maxPrice = prices.length > 0 ? Math.max(...prices) : undefined;
-  const currency = product.variants[0]?.unitPrice.currency ?? "USD";
+  const currency = product.variants[0]?.unitPrice.currency ?? "GBP";
   const anyInStock = product.variants.some(
     (v) => v.stock.type !== "OUT_OF_STOCK"
   );

@@ -134,7 +134,7 @@ export function ProductDetailClient({
         variantId: targetVariant?.id,
         contentName: product.name,
         value: targetVariant?.unitPrice.value,
-        currency: targetVariant?.unitPrice.currency ?? "USD",
+        currency: targetVariant?.unitPrice.currency ?? "GBP",
       });
     };
 
@@ -224,7 +224,7 @@ export function ProductDetailClient({
   const livePrice = getLivePrice(
     targetVariant?.id,
     targetVariant?.unitPrice?.value ?? 0,
-    targetVariant?.unitPrice?.currency ?? "USD"
+    targetVariant?.unitPrice?.currency ?? "GBP"
   );
   const formattedPrice = formatMoney(livePrice.value, livePrice.currency);
   const compareAtPrice = formatMoney(

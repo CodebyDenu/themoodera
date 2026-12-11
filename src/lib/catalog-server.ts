@@ -171,7 +171,7 @@ async function fetchCachedFourthwallAll(): Promise<{
     return { products: FIXTURE_PRODUCTS, isLive: false };
   }
   try {
-    const data = await getCollectionProducts("all", "USD");
+    const data = await getCollectionProducts("all", "GBP");
     return {
       products: data.results.map(enrichLiveProduct),
       isLive: true,
@@ -193,14 +193,14 @@ async function fetchCachedFourthwallCollection(slug: string): Promise<{
     };
   }
   try {
-    const data = await getCollectionProducts(slug, "USD");
+    const data = await getCollectionProducts(slug, "GBP");
     return {
       products: data.results.map(enrichLiveProduct),
       isLive: true,
     };
   } catch {
     try {
-      const allData = await getCollectionProducts("all", "USD");
+      const allData = await getCollectionProducts("all", "GBP");
       return {
         products: allData.results
           .map(enrichLiveProduct)
@@ -232,8 +232,8 @@ async function fetchCachedFourthwallProduct(slug: string): Promise<{
     };
   }
   try {
-    const fwProduct = await getProductBySlug(slug, "USD");
-    const all = await getCollectionProducts("all", "USD");
+    const fwProduct = await getProductBySlug(slug, "GBP");
+    const all = await getCollectionProducts("all", "GBP");
     return {
       product: enrichLiveProduct(fwProduct),
       related: all.results

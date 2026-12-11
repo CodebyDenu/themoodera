@@ -90,7 +90,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
   const livePrice = getLivePrice(
     firstVariant?.id,
     firstVariant?.unitPrice?.value ?? 0,
-    firstVariant?.unitPrice?.currency ?? "USD"
+    firstVariant?.unitPrice?.currency ?? "GBP"
   );
   const formattedPrice = formatMoney(livePrice.value, livePrice.currency);
   const compareAtPrice = formatMoney(

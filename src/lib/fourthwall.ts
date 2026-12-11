@@ -117,7 +117,7 @@ export async function getCollections(): Promise<{
 /** Fetch products from a Fourthwall collection (defaults to "all"). */
 export async function getCollectionProducts(
   collectionSlug = "all",
-  currency = "USD"
+  currency = "GBP"
 ): Promise<{ results: FourthwallProduct[] }> {
   return fwFetch(`/collections/${collectionSlug}/products?currency=${currency}`);
 }
@@ -125,7 +125,7 @@ export async function getCollectionProducts(
 /** Fetch a single product by slug from Fourthwall. */
 export async function getProductBySlug(
   slug: string,
-  currency = "USD"
+  currency = "GBP"
 ): Promise<FourthwallProduct> {
   return fwFetch(`/products/${encodeURIComponent(slug)}?currency=${currency}`);
 }
@@ -133,7 +133,7 @@ export async function getProductBySlug(
 /** Create a new Fourthwall cart with initial items. */
 export async function createCart(
   items: Array<{ variantId: string; quantity: number }> = [],
-  currency = "USD"
+  currency = "GBP"
 ): Promise<FourthwallCart> {
   return fwFetch(`/carts?currency=${encodeURIComponent(currency)}`, {
     method: "POST",
@@ -177,13 +177,13 @@ export async function removeFromCart(
 /** Retrieve an existing Fourthwall cart by ID. */
 export async function getCart(
   cartId: string,
-  currency = "USD"
+  currency = "GBP"
 ): Promise<FourthwallCart> {
   return fwFetch(`/carts/${cartId}?currency=${encodeURIComponent(currency)}`);
 }
 
 /** Build the hosted Fourthwall checkout redirect URL for a cart. */
-export function getCheckoutUrl(cartId: string, currency = "USD"): string {
+export function getCheckoutUrl(cartId: string, currency = "GBP"): string {
   const configured = process.env.NEXT_PUBLIC_FOURTHWALL_SHOP_DOMAIN?.trim();
   const domain =
     configured && !configured.endsWith(".fourthwall.com")

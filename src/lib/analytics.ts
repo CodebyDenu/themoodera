@@ -197,7 +197,7 @@ export function flushPendingMetaEvents(): void {
 export async function trackEvent(payload: TrackEventPayload): Promise<void> {
   if (typeof window === "undefined") return;
 
-  const currency = payload.currency ?? "USD";
+  const currency = payload.currency ?? "GBP";
   const hasConsent = hasMarketingConsent();
 
   // Meta Pixel: only fire when consented, and avoid duplicating Fourthwall-owned

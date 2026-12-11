@@ -48,7 +48,7 @@ function DuoItemSelector({
   const livePrice = getLivePrice(
     currentVariant?.id,
     currentVariant?.unitPrice.value ?? 0,
-    currentVariant?.unitPrice.currency ?? "USD"
+    currentVariant?.unitPrice.currency ?? "GBP"
   );
 
   const displayImg =
@@ -177,12 +177,12 @@ function DuoPairCard({ title, first, second }: DuoPairCardProps) {
   const p1 = getLivePrice(
     v1?.id,
     v1?.unitPrice.value ?? 0,
-    v1?.unitPrice.currency ?? "USD"
+    v1?.unitPrice.currency ?? "GBP"
   );
   const p2 = getLivePrice(
     v2?.id,
     v2?.unitPrice.value ?? 0,
-    v2?.unitPrice.currency ?? "USD"
+    v2?.unitPrice.currency ?? "GBP"
   );
   const combined = formatMoney(p1.value + p2.value, p1.currency);
 
