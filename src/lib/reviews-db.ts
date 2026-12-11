@@ -10,6 +10,7 @@ interface SlugCountRow extends RowDataPacket {
 interface ExistingKeyRow extends RowDataPacket {
   product_slug: string;
   author_name: string;
+  body_prefix: string;
 }
 
 let seedSyncPromise: Promise<void> | null = null;
@@ -47,16 +48,20 @@ export async function syncSeedReviews(): Promise<void> {
       if (slugsNeedingSeed.length === 0) return;
 
       const [existingRows] = await pool.query<ExistingKeyRow[]>(
-        "SELECT product_slug, author_name FROM product_reviews"
+        "SELECT product_slug, author_name, LEFT(body, 60) AS body_prefix FROM product_reviews"
       );
       const existingKeys = new Set(
-        existingRows.map((r) => `${r.product_slug}::${r.author_name}`)
+        existingRows.map(
+          (r) => `${r.product_slug}::${r.author_name}::${r.body_prefix}`
+        )
       );
 
       const toInsert = INITIAL_REVIEWS.filter(
         (r) =>
           slugsNeedingSeed.includes(r.product_slug) &&
-          !existingKeys.has(`${r.product_slug}::${r.author_name}`)
+          !existingKeys.has(
+            `${r.product_slug}::${r.author_name}::${r.body.slice(0, 60)}`
+          )
       );
 
       if (toInsert.length === 0) return;

@@ -23,7 +23,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "little-festive-sausage-christmas-crewneck",
     shortTitle: "Little Festive Sausage",
-    targetCount: 58,
+    targetCount: 63,
     colors: ["Red"],
     sizes: ["S", "M", "L", "XL", "2XL"],
     snippets: [
@@ -40,7 +40,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "santas-little-troublemakers-christmas-crewneck",
     shortTitle: "Santa's Little Troublemakers",
-    targetCount: 62,
+    targetCount: 94,
     colors: ["Sand"],
     sizes: ["S", "M", "L", "XL", "2XL"],
     snippets: [
@@ -57,7 +57,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "the-cookie-club-embroidered-cord-sweatshirt",
     shortTitle: "The Cookie Club",
-    targetCount: 54,
+    targetCount: 41,
     colors: ["Ivory"],
     sizes: ["S", "M", "L", "XL", "2XL"],
     snippets: [
@@ -74,7 +74,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "little-evergreen-garment-dyed-crewneck",
     shortTitle: "Little Evergreen",
-    targetCount: 57,
+    targetCount: 52,
     colors: ["Light Green"],
     sizes: ["S", "M", "L", "XL", "2XL"],
     snippets: [
@@ -91,7 +91,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "you-snacks-christmas-crewneck-sweatshirt",
     shortTitle: "You & Snacks",
-    targetCount: 61,
+    targetCount: 78,
     colors: ["Sand", "Ash", "White"],
     sizes: ["S", "M", "L", "XL", "2XL"],
     snippets: [
@@ -108,7 +108,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "out-of-office-christmas-long-sleeve-tee",
     shortTitle: "Out of Office",
-    targetCount: 53,
+    targetCount: 34,
     colors: ["White", "Sand"],
     sizes: ["S", "M", "L", "XL", "2XL"],
     snippets: [
@@ -125,7 +125,7 @@ const PROFILES: ProductReviewProfile[] = [
   {
     slug: "merry-little-moments-unisex-christmas-tee",
     shortTitle: "Merry Little Moments",
-    targetCount: 55,
+    targetCount: 27,
     colors: ["Solid White Blend"],
     sizes: ["XS", "S", "M", "L", "XL", "2XL"],
     snippets: [
