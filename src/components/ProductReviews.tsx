@@ -82,6 +82,7 @@ export function ProductReviews({
   const [loading, setLoading] = useState(true);
   const [writeOpen, setWriteOpen] = useState(false);
   const [votedIds, setVotedIds] = useState<number[]>([]);
+  const [visibleCount, setVisibleCount] = useState(6);
 
   // Write Review Form state
   const [authorName, setAuthorName] = useState("");
@@ -246,7 +247,7 @@ export function ProductReviews({
         </p>
       ) : (
         <div className="divide-y divide-hairline">
-          {reviews.map((rev) => {
+          {reviews.slice(0, visibleCount).map((rev) => {
             const initial = rev.author_name.charAt(0).toUpperCase();
             const voted = votedIds.includes(rev.id);
 
@@ -340,6 +341,18 @@ export function ProductReviews({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {!loading && reviews.length > visibleCount && (
+        <div className="pt-8 flex justify-center">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setVisibleCount((c) => c + 10)}
+          >
+            Show More Reviews ({reviews.length - visibleCount} remaining)
+          </Button>
         </div>
       )}
 

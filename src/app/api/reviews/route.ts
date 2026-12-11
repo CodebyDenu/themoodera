@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { RowDataPacket, ResultSetHeader } from "mysql2";
 import { ensureTables, getPool, isMysqlConfigured } from "@/lib/db";
 import { INITIAL_REVIEWS } from "@/lib/reviews-seed";
+import { syncSeedReviews } from "@/lib/reviews-db";
 
 interface ReviewRow extends RowDataPacket {
   id: number;
@@ -16,33 +17,6 @@ interface ReviewRow extends RowDataPacket {
   verified_buyer: number;
   helpful_count: number;
   created_at: Date;
-}
-
-async function seedReviewsIfEmpty() {
-  const pool = getPool();
-  const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS count FROM product_reviews"
-  );
-  if (Number(rows[0]?.count ?? 0) > 0) return;
-
-  for (const r of INITIAL_REVIEWS) {
-    await pool.query(
-      `INSERT INTO product_reviews
-        (product_slug, author_name, author_location, rating, variant_label, fit_label, quality_score, body, verified_buyer, helpful_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      [
-        r.product_slug,
-        r.author_name,
-        r.author_location,
-        r.rating,
-        r.variant_label,
-        r.fit_label,
-        r.quality_score,
-        r.body,
-        r.helpful_count,
-      ]
-    );
-  }
 }
 
 export async function GET(req: Request) {
@@ -68,7 +42,7 @@ export async function GET(req: Request) {
 
   try {
     await ensureTables();
-    await seedReviewsIfEmpty();
+    await syncSeedReviews();
     const pool = getPool();
     const orderSql =
       sort === "highest"

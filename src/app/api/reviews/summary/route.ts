@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2";
 import { ensureTables, getPool, isMysqlConfigured } from "@/lib/db";
 import { INITIAL_REVIEWS } from "@/lib/reviews-seed";
+import { syncSeedReviews } from "@/lib/reviews-db";
 
 interface SummaryRow extends RowDataPacket {
   product_slug: string;
@@ -25,32 +26,8 @@ export async function GET() {
 
   try {
     await ensureTables();
+    await syncSeedReviews();
     const pool = getPool();
-
-    // Seed initial reviews if empty
-    const [countRows] = await pool.query<RowDataPacket[]>(
-      "SELECT COUNT(*) AS count FROM product_reviews"
-    );
-    if (Number(countRows[0]?.count ?? 0) === 0) {
-      for (const r of INITIAL_REVIEWS) {
-        await pool.query(
-          `INSERT INTO product_reviews
-            (product_slug, author_name, author_location, rating, variant_label, fit_label, quality_score, body, verified_buyer, helpful_count)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-          [
-            r.product_slug,
-            r.author_name,
-            r.author_location,
-            r.rating,
-            r.variant_label,
-            r.fit_label,
-            r.quality_score,
-            r.body,
-            r.helpful_count,
-          ]
-        );
-      }
-    }
 
     const [rows] = await pool.query<SummaryRow[]>(
       `SELECT product_slug, AVG(rating) AS avg_rating, COUNT(*) AS review_count
