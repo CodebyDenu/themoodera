@@ -243,6 +243,71 @@ export default async function Home() {
             </Link>
           </div>
         </section>
+
+        {/* Custom Design Service — Free Artwork, Pay Only for the Garment */}
+        <section className="bg-soft-grey/70 border-t border-hairline">
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 py-16 sm:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+              <div className="lg:col-span-7">
+                <p className="text-[11px] font-sans font-medium tracking-[0.14em] uppercase text-vintage-cherry mb-3">
+                  CUSTOM STUDIO · FREE ARTWORK
+                </p>
+                <h2 className="font-serif text-4xl sm:text-5xl leading-[1.04] mb-5">
+                  Need a custom tee?{" "}
+                  <span className="italic">The art is on us.</span>
+                </h2>
+                <p className="font-sans text-[15px] leading-relaxed text-ink-black/80 max-w-xl mb-8">
+                  Have a personal idea, couple portrait, or custom design in
+                  mind? Email us what you imagine and we will design the
+                  artwork completely free of charge — you only pay for the
+                  garment itself, crafted exactly to your desire.
+                </p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Button
+                    href="mailto:hello@themoodera.com?subject=Custom%20Design%20Request%20%E2%80%94%20The%20Mood%20Era"
+                    variant="primary"
+                    withArrow
+                  >
+                    Email hello@themoodera.com
+                  </Button>
+                  <Button href="/contact" variant="secondary">
+                    Use Contact Form
+                  </Button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 space-y-6 lg:pt-2">
+                <div>
+                  <p className="font-serif text-2xl mb-1">
+                    01. Share your idea
+                  </p>
+                  <p className="font-sans text-[13px] leading-relaxed text-ink-black/70">
+                    Tell us the mood, colors, text, or reference you have in
+                    mind for your custom piece.
+                  </p>
+                </div>
+                <div>
+                  <p className="font-serif text-2xl mb-1">
+                    02. Free custom artwork
+                  </p>
+                  <p className="font-sans text-[13px] leading-relaxed text-ink-black/70">
+                    Our studio illustrates your design free of charge until it
+                    feels right.
+                  </p>
+                </div>
+                <div>
+                  <p className="font-serif text-2xl mb-1">
+                    03. Pay only for the garment
+                  </p>
+                  <p className="font-sans text-[13px] leading-relaxed text-ink-black/70">
+                    Zero design fee — you only pay for the tee or crewneck once
+                    you&apos;re ready to order.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Section 11 — Global Footer */}
