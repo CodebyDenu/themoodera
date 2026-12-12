@@ -133,6 +133,9 @@ export function ProductDetailClient({
         productSlug: product.slug,
         variantId: targetVariant?.id,
         contentName: product.name,
+        variantLabel: targetVariant?.name,
+        itemCategory: product.collectionLabel,
+        unitPrice: targetVariant?.unitPrice.value,
         value: targetVariant?.unitPrice.value,
         currency: targetVariant?.unitPrice.currency ?? "GBP",
       });
@@ -141,7 +144,7 @@ export function ProductDetailClient({
     fireViewContent();
     window.addEventListener("tme-consent-change", fireViewContent);
     return () => window.removeEventListener("tme-consent-change", fireViewContent);
-  }, [product.id, product.name, product.slug, product.variants]);
+  }, [product.collectionLabel, product.id, product.name, product.slug, product.variants]);
 
   // Observe main Add to Bag button for mobile sticky bar
   useEffect(() => {

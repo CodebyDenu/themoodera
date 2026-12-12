@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { COLLECTIONS, type StoreProduct } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
+import { hasMarketingConsent, trackEvent } from "@/lib/analytics";
 
 type SortOption = "featured" | "price-asc" | "price-desc";
 
@@ -19,6 +20,38 @@ export function CatalogBrowser({
   isLive,
 }: CatalogBrowserProps) {
   const [sortBy, setSortBy] = useState<SortOption>("featured");
+  const trackedListKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const listId = activeCollectionSlug || "all";
+    const listName =
+      COLLECTIONS.find((c) => c.slug === activeCollectionSlug)?.name ??
+      "Shop All";
+    const key = `${listId}:${products.length}`;
+
+    const fireList = () => {
+      if (!hasMarketingConsent() || trackedListKeyRef.current === key) return;
+      trackedListKeyRef.current = key;
+      void trackEvent({
+        eventName: "ViewItemList",
+        itemListId: listId,
+        itemListName: listName,
+        currency: products[0]?.variants[0]?.unitPrice.currency ?? "GBP",
+        gaItems: products.map((p, idx) => ({
+          item_id: p.variants[0]?.id || p.id,
+          item_name: p.name,
+          item_category: p.collectionLabel,
+          price: p.variants[0]?.unitPrice.value,
+          quantity: 1,
+          index: idx,
+        })),
+      });
+    };
+
+    fireList();
+    window.addEventListener("tme-consent-change", fireList);
+    return () => window.removeEventListener("tme-consent-change", fireList);
+  }, [activeCollectionSlug, products]);
 
   const sortedProducts = useMemo(() => {
     const copy = [...products];

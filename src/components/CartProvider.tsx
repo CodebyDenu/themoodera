@@ -317,6 +317,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           productSlug: input.productSlug,
           variantId: input.variantId,
           contentName: input.productName,
+          variantLabel: input.variantLabel,
+          unitPrice: input.unitPrice,
           quantity: input.quantity,
           contents: [
             {
@@ -377,6 +379,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async (variantId: string) => {
       setError(null);
       setIsLoading(true);
+      const removed = items.find((i) => i.variantId === variantId);
       try {
         if (isLiveCart && cartId) {
           const updated = await fwRemoveFromCart(cartId, [{ variantId }]);
@@ -384,13 +387,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         } else {
           setItems((prev) => prev.filter((i) => i.variantId !== variantId));
         }
+        if (removed) {
+          void trackEvent({
+            eventName: "RemoveFromCart",
+            productId: removed.productId,
+            productSlug: removed.productSlug,
+            variantId: removed.variantId,
+            contentName: removed.productName,
+            variantLabel: removed.variantLabel,
+            unitPrice: removed.unitPrice,
+            quantity: removed.quantity,
+            value: removed.unitPrice * removed.quantity,
+            currency: removed.currency,
+            cartId: cartId ?? undefined,
+          });
+        }
       } catch {
         setError("Could not remove item. Please try again.");
       } finally {
         setIsLoading(false);
       }
     },
-    [cartId, isLiveCart]
+    [cartId, isLiveCart, items]
   );
 
   const proceedToCheckout = useCallback(async () => {
@@ -404,6 +422,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         id: i.variantId || i.productId,
         quantity: i.quantity,
         item_price: i.unitPrice,
+      })),
+      gaItems: items.map((i) => ({
+        item_id: i.variantId || i.productId,
+        item_name: i.productName,
+        item_variant: i.variantLabel,
+        price: i.unitPrice,
+        quantity: i.quantity,
       })),
       value: subtotal,
       currency,

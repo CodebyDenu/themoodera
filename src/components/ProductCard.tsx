@@ -8,6 +8,7 @@ import { Star } from "lucide-react";
 import type { StoreProduct } from "@/lib/catalog";
 import { useCart } from "@/components/CartProvider";
 import { formatMoney } from "@/lib/currency";
+import { trackEvent } from "@/lib/analytics";
 
 interface ColorOption {
   name: string;
@@ -106,6 +107,21 @@ export function ProductCard({ product }: { product: StoreProduct }) {
     >
       <Link
         href={`/products/${product.slug}`}
+        onClick={() => {
+          void trackEvent({
+            eventName: "SelectItem",
+            productId: product.id,
+            productSlug: product.slug,
+            variantId: firstVariant?.id,
+            contentName: product.name,
+            itemCategory: product.collectionLabel,
+            itemListId: product.collectionSlugs[0] || "all",
+            itemListName: product.collectionLabel,
+            unitPrice: livePrice.value,
+            value: livePrice.value,
+            currency: livePrice.currency,
+          });
+        }}
         className="relative block aspect-[4/5] w-full overflow-hidden bg-soft-grey focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vintage-cherry"
       >
         {primaryImage && (

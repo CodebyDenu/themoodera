@@ -1,28 +1,31 @@
-# The Mood Era — Meta Pixel & Analytics Verification
+# The Mood Era — Meta Pixel, GA4 & Google Ads Verification
 
-## 1. Root Causes Identified & Fixed
-1. **Literal `"null"` Environment Variables in Production Build**: On Hostinger, `NEXT_PUBLIC_META_PIXEL_ID` and `NEXT_PUBLIC_GA4_MEASUREMENT_ID` were compiled into the client bundle as the literal string `"null"`, causing `fbq('init', 'null')` instead of `1213913094629451` and a broken `gtag/js?id=null` request. Fixed in `src/components/AnalyticsScripts.tsx` via `normalizeEnvId()` with fallback `1213913094629451`.
-2. **`ViewContent` Race Condition on Direct Product Page Visits**: `ProductDetailClient` previously fired `ViewContent` synchronously on mount before `<Script strategy="afterInteractive">` initialized `window.fbq`, and did not re-trigger if consent was granted after landing. Fixed via `pendingMetaEvents` + `tme-pixel-ready` flushing in `src/lib/analytics.ts` and `tme-consent-change` handling in `src/components/ProductDetailClient.tsx`.
-3. **Fourthwall Event Overlap Prevention**: Fourthwall's native Pixel + Conversions API on `checkout.themoodera.com` (`platform/settings.json` confirmed `pixelId: "1213913094629451"` for both `facebook` and `facebook_capi`) already reports `InitiateCheckout` and `Purchase`. `trackEvent()` now excludes `InitiateCheckout` and `Purchase` from browser `window.fbq` on `themoodera.com` so Fourthwall owns checkout and purchase events without duplication.
+## 1. Active Tracking Containers & Identifiers
+- **Meta Pixel / Dataset**: `1213913094629451` (preserved intact on `themoodera.com`; `InitiateCheckout` and `Purchase` remain owned by Fourthwall's native Pixel + CAPI on `checkout.themoodera.com`).
+- **Google Analytics 4 Container**: `GTM-MFXVQQPW` → routes to GA4 Measurement ID **`G-0LVM4ZG1KL`**.
+- **Google Ads Container**: `GTM-55W2WFP9` → routes to Google Ads tag **`AW-18631034256`**.
+- **Cross-Domain Linker**: Configured for `["themoodera.com", "checkout.themoodera.com"]` with `send_page_view: false` on `gtag('config', 'G-0LVM4ZG1KL', ...)` so App Router client-side navigation fires `page_view` once per route without duplicating initial page views.
 
-## 2. Base Pixel Configuration
-- **Pixel ID**: `1213913094629451`
-- **Single Initialization**: `AnalyticsScripts.tsx` checks `window._tmeMetaPixelId` and `if (f.fbq) return;` so `fbevents.js` and `fbq('init', '1213913094629451')` execute only once per session.
-- **Consent Gate (UK Marketing Cookies)**:
-  - `ConsentBanner.tsx` stores `"granted"` or `"denied"` under `localStorage` key `tme_analytics_consent`.
-  - No Meta Pixel script is loaded or fired before `"granted"` consent.
-  - Users can withdraw or change consent at any time via **Cookie Preferences** in `Footer.tsx`, which reopens the consent banner and calls `fbq('consent', 'revoke')` + `clearAttributionParams()` when declined.
+## 2. UK Privacy & Google Consent Mode v2
+- `src/components/AnalyticsScripts.tsx` initializes `window.dataLayer` and `gtag('consent', 'default', ...)` with `analytics_storage`, `ad_storage`, `ad_user_data`, and `ad_personalization` set to `"denied"` (unless `localStorage.tme_analytics_consent === "granted"`).
+- Neither Meta Pixel (`fbevents.js`) nor Google Tag (`GTM-MFXVQQPW`, `GTM-55W2WFP9`) loads before explicit `"granted"` consent in `ConsentBanner.tsx`.
+- Updating or withdrawing consent via **Cookie Preferences** in `Footer.tsx` dispatches `gtag('consent', 'update', ...)` and `fbq('consent', 'grant' | 'revoke')` and clears stored attribution parameters when declined.
 
-## 3. Implemented Meta Standard Events
+## 3. Ecommerce Events Implemented
 
-| Event | Owner | Trigger | Payload / Safeguards |
+| Event | Platform(s) | Trigger & Location | Notes |
 | :--- | :--- | :--- | :--- |
-| `PageView` | Custom storefront (`themoodera.com`) + Fourthwall (`checkout.themoodera.com`) | Initial consented load & client-side `usePathname()` transitions | Fires once on init and once per distinct path via `lastTrackedPathRef`. |
-| `ViewContent` | Custom storefront (`themoodera.com`) | `/products/[slug]` after consent (queued until `fbq` ready) | `content_ids` (first variant ID or product ID), `content_type: "product"`, `content_name`, `value`, `currency`; guarded per `product.id`. |
-| `AddToCart` | Custom storefront (`themoodera.com`) | Successful bag addition (`CartProvider.addItem`) | `content_ids`, `content_type: "product"`, `content_name`, `contents` (`id`, `quantity`, `item_price`), `num_items`, `value`, `currency`. |
-| `InitiateCheckout` | Fourthwall (`checkout.themoodera.com`) | Hosted checkout session start | Reported by Fourthwall Pixel + CAPI; suppressed on custom storefront `fbq` to avoid duplicate `InitiateCheckout` events. |
-| `Purchase` | Fourthwall (`checkout.themoodera.com`) | Confirmed order completion | Reported by Fourthwall Pixel + CAPI; suppressed on custom storefront `fbq`. |
+| `page_view` / `PageView` | GA4, Google Ads, Meta | Initial consented load & `usePathname()` transitions (`AnalyticsScripts.tsx`) | Zero duplicate `page_view` via `send_page_view: false` and `lastTrackedPathRef`. |
+| `view_item_list` | GA4 | Shop & Collection grids (`CatalogBrowser.tsx`) | Sends `item_list_id`, `item_list_name`, and `items[]`. |
+| `select_item` | GA4 | Product card click (`ProductCard.tsx`) | Sends clicked product `item_id`, `item_name`, `item_category`, `price`. |
+| `view_item` / `ViewContent` | GA4, Meta | Product detail page (`ProductDetailClient.tsx`) | Variant-aware (`?variant=` supported), queued until `fbq` ready. |
+| `add_to_cart` / `AddToCart` | GA4, Meta | Successful bag add (`CartProvider.tsx`) | Includes `item_id`, `item_name`, `item_variant`, `price`, `quantity`, `currency`, `value`. |
+| `remove_from_cart` | GA4 | Bag item removal (`CartProvider.tsx`) | Fires GA4 `remove_from_cart` only (no Meta Pixel noise). |
+| `view_cart` | GA4 | Bag drawer open (`CartDrawer.tsx`) & `/cart` (`CartPageClient.tsx`) | Fires once per open/mount when bag is non-empty. |
+| `begin_checkout` / `InitiateCheckout` | GA4 (storefront) / Meta (Fourthwall) | `CartProvider.proceedToCheckout` | Sends GA4 `begin_checkout` + forwards `gclid`, `gbraid`, `wbraid`, `fbclid`, `_fbp`, `_fbc`, `utm_*` to `checkout.themoodera.com`. |
+| `add_shipping_info`, `add_payment_info`, `purchase` | Fourthwall Native GA4 | `checkout.themoodera.com` | Handled by Fourthwall once `G-0LVM4ZG1KL` is entered in Fourthwall Dashboard. |
 
-## 4. Fourthwall Attribution Handoff
-- `captureAttributionParams()` in `src/lib/analytics.ts` captures `fbclid` and `utm_*` into `sessionStorage` (`tme_attribution_params`) only when marketing consent is granted.
-- `appendAttributionToUrl()` appends stored `fbclid`, `utm_*`, plus `_fbp` and `_fbc` cookies onto the `checkout.themoodera.com` checkout redirect URL.
+## 4. Required Manual Dashboard Actions
+1. **Fourthwall Dashboard (`my.fourthwall.com`) → Settings → Analytics → Google Analytics 4**: Enter **`G-0LVM4ZG1KL`** and save so Fourthwall fires `add_shipping_info`, `add_payment_info`, and confirmed `purchase` (with `transaction_id`, `shipping`, `tax`, `coupon`, `value`, `currency`).
+2. **GA4 (`G-0LVM4ZG1KL`)**: Link **Google Ads (`AW-18631034256`)** under *Admin → Product Links → Google Ads Links*, and import GA4 `purchase` as your **Primary** Google Ads conversion (keep `add_to_cart`, `begin_checkout`, and `view_item` as **Secondary**).
+3. **Hostinger**: Set `NEXT_PUBLIC_GA4_MEASUREMENT_ID=G-0LVM4ZG1KL` and redeploy `main`.

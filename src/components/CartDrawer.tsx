@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,6 +8,7 @@ import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { Button } from "@/components/ui/Button";
 import { formatMoney } from "@/lib/currency";
+import { hasMarketingConsent, trackEvent } from "@/lib/analytics";
 
 export function CartDrawer() {
   const {
@@ -26,6 +27,25 @@ export function CartDrawer() {
   } = useCart();
 
   const formattedSubtotal = formatMoney(subtotal, currency);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current && items.length > 0 && hasMarketingConsent()) {
+      void trackEvent({
+        eventName: "ViewCart",
+        currency,
+        value: subtotal,
+        gaItems: items.map((i) => ({
+          item_id: i.variantId || i.productId,
+          item_name: i.productName,
+          item_variant: i.variantLabel,
+          price: i.unitPrice,
+          quantity: i.quantity,
+        })),
+      });
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, items, currency, subtotal]);
 
   const recommendations = catalogProducts
     .filter((p) => !items.some((it) => it.productSlug === p.slug))

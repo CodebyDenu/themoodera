@@ -7,6 +7,7 @@ import { CONSENT_STORAGE_KEY } from "@/components/ConsentBanner";
 import {
   captureAttributionParams,
   clearAttributionParams,
+  ensureGtagStub,
   flushPendingMetaEvents,
 } from "@/lib/analytics";
 
@@ -18,6 +19,11 @@ function normalizeEnvId(value: string | undefined): string | undefined {
   return trimmed;
 }
 
+const GTM_GA4_CONTAINER = "GTM-MFXVQQPW";
+const GTM_ADS_CONTAINER = "GTM-55W2WFP9";
+const DEFAULT_GA4_ID = "G-0LVM4ZG1KL";
+const DEFAULT_GOOGLE_ADS_ID = "AW-18631034256";
+
 export function AnalyticsScripts() {
   const [consented, setConsented] = useState(false);
   const pathname = usePathname();
@@ -26,13 +32,37 @@ export function AnalyticsScripts() {
   const metaPixelId =
     normalizeEnvId(process.env.NEXT_PUBLIC_META_PIXEL_ID) ||
     "1213913094629451";
-  const ga4Id = normalizeEnvId(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID);
+  const ga4Id =
+    normalizeEnvId(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID) ||
+    DEFAULT_GA4_ID;
 
   useEffect(() => {
-    const check = () => {
+    const gtag = ensureGtagStub();
+
+    const applyConsentState = () => {
       try {
         const granted = localStorage.getItem(CONSENT_STORAGE_KEY) === "granted";
+
+        if (!window._tmeConsentDefaultSet) {
+          gtag("consent", "default", {
+            analytics_storage: granted ? "granted" : "denied",
+            ad_storage: granted ? "granted" : "denied",
+            ad_user_data: granted ? "granted" : "denied",
+            ad_personalization: granted ? "granted" : "denied",
+            wait_for_update: 500,
+          });
+          window._tmeConsentDefaultSet = true;
+        } else {
+          gtag("consent", "update", {
+            analytics_storage: granted ? "granted" : "denied",
+            ad_storage: granted ? "granted" : "denied",
+            ad_user_data: granted ? "granted" : "denied",
+            ad_personalization: granted ? "granted" : "denied",
+          });
+        }
+
         setConsented(granted);
+
         if (granted) {
           captureAttributionParams();
           if (typeof window.fbq === "function") {
@@ -50,16 +80,17 @@ export function AnalyticsScripts() {
         setConsented(false);
       }
     };
-    check();
-    window.addEventListener("tme-consent-change", check);
+
+    applyConsentState();
+    window.addEventListener("tme-consent-change", applyConsentState);
     window.addEventListener("tme-pixel-ready", flushPendingMetaEvents);
     return () => {
-      window.removeEventListener("tme-consent-change", check);
+      window.removeEventListener("tme-consent-change", applyConsentState);
       window.removeEventListener("tme-pixel-ready", flushPendingMetaEvents);
     };
   }, []);
 
-  // Track client-side App Router navigation without duplicating initial PageView
+  // Track client-side App Router navigation without duplicating initial page_view
   useEffect(() => {
     if (!consented) return;
 
@@ -75,9 +106,12 @@ export function AnalyticsScripts() {
       if (typeof window.fbq === "function") {
         window.fbq("track", "PageView");
       }
-      if (typeof window.gtag === "function") {
-        window.gtag("event", "page_view", { page_path: pathname });
-      }
+      const gtag = ensureGtagStub();
+      gtag("event", "page_view", {
+        page_path: pathname,
+        page_location: window.location.href,
+        page_title: document.title,
+      });
     }
   }, [pathname, consented]);
 
@@ -106,22 +140,41 @@ export function AnalyticsScripts() {
           `}
         </Script>
       )}
-      {ga4Id && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
-            strategy="afterInteractive"
-          />
-          <Script id="ga4-init" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${ga4Id}');
-            `}
-          </Script>
-        </>
-      )}
+
+      {/* Verified Google Tag Containers: GA4 (GTM-MFXVQQPW -> G-0LVM4ZG1KL) & Google Ads (GTM-55W2WFP9 -> AW-18631034256) */}
+      <Script
+        id="gtm-ga4"
+        src={`https://www.googletagmanager.com/gtm.js?id=${GTM_GA4_CONTAINER}`}
+        strategy="afterInteractive"
+      />
+      <Script
+        id="gtm-ads"
+        src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ADS_CONTAINER}`}
+        strategy="afterInteractive"
+      />
+      <Script id="google-tag-init" strategy="afterInteractive">
+        {`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){window.dataLayer.push(arguments);}
+          window.gtag = gtag;
+          if(!window._tmeGoogleTagConfigured){
+            window._tmeGoogleTagConfigured = true;
+            gtag('js', new Date());
+            gtag('config', '${ga4Id}', {
+              send_page_view: false,
+              linker: { domains: ['themoodera.com', 'checkout.themoodera.com'] }
+            });
+            gtag('config', '${DEFAULT_GOOGLE_ADS_ID}', {
+              linker: { domains: ['themoodera.com', 'checkout.themoodera.com'] }
+            });
+            gtag('event', 'page_view', {
+              page_path: window.location.pathname,
+              page_location: window.location.href,
+              page_title: document.title
+            });
+          }
+        `}
+      </Script>
     </>
   );
 }

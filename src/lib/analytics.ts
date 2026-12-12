@@ -1,12 +1,17 @@
 /**
- * Client-side analytics dispatcher for Meta Pixel, GA4, and internal MySQL analytics.
- * Respects UK marketing cookie consent and preserves attribution parameters for Fourthwall checkout.
+ * Client-side analytics dispatcher for Meta Pixel, Google Tag (GA4 + Google Ads),
+ * and internal MySQL analytics. Respects UK marketing cookie consent (Consent Mode v2)
+ * and preserves attribution parameters for Fourthwall checkout.
  */
 
 export type TrackingEventName =
   | "PageView"
   | "ViewContent"
+  | "ViewItemList"
+  | "SelectItem"
   | "AddToCart"
+  | "RemoveFromCart"
+  | "ViewCart"
   | "InitiateCheckout"
   | "Purchase";
 
@@ -16,15 +21,31 @@ export interface TrackingContentItem {
   item_price?: number;
 }
 
+export interface Ga4EcommerceItem {
+  item_id: string;
+  item_name: string;
+  item_variant?: string;
+  item_category?: string;
+  price?: number;
+  quantity?: number;
+  index?: number;
+}
+
 export interface TrackEventPayload {
   eventName: TrackingEventName;
   productId?: string;
   productSlug?: string;
   variantId?: string;
   contentName?: string;
+  variantLabel?: string;
+  itemCategory?: string;
+  itemListId?: string;
+  itemListName?: string;
+  unitPrice?: number;
   quantity?: number;
   numItems?: number;
   contents?: TrackingContentItem[];
+  gaItems?: Ga4EcommerceItem[];
   value?: number;
   currency?: string;
   cartId?: string;
@@ -34,6 +55,9 @@ const CONSENT_KEY = "tme_analytics_consent";
 const ATTRIBUTION_STORAGE_KEY = "tme_attribution_params";
 const ATTRIBUTION_KEYS = [
   "fbclid",
+  "gclid",
+  "gbraid",
+  "wbraid",
   "utm_source",
   "utm_medium",
   "utm_campaign",
@@ -47,8 +71,11 @@ declare global {
       loaded?: boolean;
       callMethod?: (...args: unknown[]) => void;
     };
+    dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     _tmeMetaPixelId?: string;
+    _tmeConsentDefaultSet?: boolean;
+    _tmeGoogleTagConfigured?: boolean;
   }
 }
 
@@ -59,6 +86,18 @@ export function hasMarketingConsent(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Ensure window.dataLayer and window.gtag exist for Consent Mode v2 and queued events. */
+export function ensureGtagStub(): (...args: unknown[]) => void {
+  window.dataLayer = window.dataLayer || [];
+  if (typeof window.gtag !== "function") {
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer!.push(arguments);
+    };
+  }
+  return window.gtag;
 }
 
 function readCookie(name: string): string | null {
@@ -75,8 +114,8 @@ function readCookie(name: string): string | null {
 }
 
 /**
- * Capture fbclid and UTM parameters from the current URL into sessionStorage
- * when marketing cookie consent has been granted.
+ * Capture gclid, gbraid, wbraid, fbclid, and UTM parameters from the current URL
+ * into sessionStorage when marketing cookie consent has been granted.
  */
 export function captureAttributionParams(): void {
   if (typeof window === "undefined" || !hasMarketingConsent()) return;
@@ -116,7 +155,7 @@ export function clearAttributionParams(): void {
 }
 
 /**
- * Append consented attribution parameters (fbclid, _fbp, _fbc, utm_*)
+ * Append consented attribution parameters (gclid, gbraid, wbraid, fbclid, _fbp, _fbc, utm_*)
  * to the Fourthwall hosted checkout redirect URL.
  */
 export function appendAttributionToUrl(rawUrl: string): string {
@@ -189,10 +228,28 @@ export function flushPendingMetaEvents(): void {
   }
 }
 
+const META_PIXEL_EVENTS = new Set<TrackingEventName>([
+  "PageView",
+  "ViewContent",
+  "AddToCart",
+]);
+
+const GA4_EVENT_MAP: Record<TrackingEventName, string> = {
+  PageView: "page_view",
+  ViewContent: "view_item",
+  ViewItemList: "view_item_list",
+  SelectItem: "select_item",
+  AddToCart: "add_to_cart",
+  RemoveFromCart: "remove_from_cart",
+  ViewCart: "view_cart",
+  InitiateCheckout: "begin_checkout",
+  Purchase: "purchase",
+};
+
 /**
- * Dispatch an e-commerce tracking event to Meta Pixel (excluding InitiateCheckout
- * and Purchase, which Fourthwall's native Pixel + CAPI handle on checkout.themoodera.com),
- * GA4, and internal analytics when consented.
+ * Dispatch an e-commerce tracking event to Meta Pixel (PageView, ViewContent, AddToCart),
+ * GA4 / Google Ads via gtag (excluding Purchase, which Fourthwall owns on checkout.themoodera.com),
+ * and internal MySQL analytics when consented.
  */
 export async function trackEvent(payload: TrackEventPayload): Promise<void> {
   if (typeof window === "undefined") return;
@@ -200,13 +257,8 @@ export async function trackEvent(payload: TrackEventPayload): Promise<void> {
   const currency = payload.currency ?? "GBP";
   const hasConsent = hasMarketingConsent();
 
-  // Meta Pixel: only fire when consented, and avoid duplicating Fourthwall-owned
-  // InitiateCheckout and Purchase events on checkout.themoodera.com
-  if (
-    hasConsent &&
-    payload.eventName !== "Purchase" &&
-    payload.eventName !== "InitiateCheckout"
-  ) {
+  // 1. Meta Pixel: preserve existing dataset 1213913094629451 without Fourthwall overlap
+  if (hasConsent && META_PIXEL_EVENTS.has(payload.eventName)) {
     const contentIds = payload.contents?.length
       ? payload.contents.map((c) => c.id)
       : payload.variantId
@@ -236,34 +288,44 @@ export async function trackEvent(payload: TrackEventPayload): Promise<void> {
     }
   }
 
-  // GA4 (when configured & consented)
-  if (hasConsent && typeof window.gtag === "function") {
-    const gaMap: Record<TrackingEventName, string> = {
-      PageView: "page_view",
-      ViewContent: "view_item",
-      AddToCart: "add_to_cart",
-      InitiateCheckout: "begin_checkout",
-      Purchase: "purchase",
-    };
-    window.gtag("event", gaMap[payload.eventName], {
-      currency,
-      value: payload.value,
-      items: payload.productId
-        ? [
-            {
-              item_id: payload.productId,
-              item_variant: payload.variantId,
-              item_name: payload.contentName,
-              quantity: payload.quantity ?? 1,
-              price: payload.value,
-            },
-          ]
-        : undefined,
-    });
+  // 2. GA4 & Google Ads (consented; Purchase is handled natively by Fourthwall GA4)
+  if (hasConsent && payload.eventName !== "Purchase") {
+    const gtag = ensureGtagStub();
+    const gaItems: Ga4EcommerceItem[] | undefined = payload.gaItems?.length
+      ? payload.gaItems
+      : payload.productId || payload.variantId
+      ? [
+          {
+            item_id: payload.variantId || payload.productId || "",
+            item_name: payload.contentName || payload.productSlug || "Product",
+            item_variant: payload.variantLabel,
+            item_category: payload.itemCategory,
+            price: payload.unitPrice ?? payload.value,
+            quantity: payload.quantity ?? 1,
+          },
+        ]
+      : undefined;
+
+    const gaParams: Record<string, unknown> = { currency };
+    if (typeof payload.value === "number") gaParams.value = payload.value;
+    if (payload.itemListId) gaParams.item_list_id = payload.itemListId;
+    if (payload.itemListName) gaParams.item_list_name = payload.itemListName;
+    if (gaItems) gaParams.items = gaItems;
+
+    gtag("event", GA4_EVENT_MAP[payload.eventName], gaParams);
   }
 
-  // First-party analytics log to MySQL (non-blocking)
-  if (!hasConsent) return;
+  // 3. First-party analytics log to MySQL (non-blocking, core funnel events)
+  if (
+    !hasConsent ||
+    payload.eventName === "ViewItemList" ||
+    payload.eventName === "SelectItem" ||
+    payload.eventName === "RemoveFromCart" ||
+    payload.eventName === "ViewCart"
+  ) {
+    return;
+  }
+
   try {
     await fetch("/api/analytics", {
       method: "POST",
