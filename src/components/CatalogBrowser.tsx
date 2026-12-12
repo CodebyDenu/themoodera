@@ -8,6 +8,16 @@ import { hasMarketingConsent, trackEvent } from "@/lib/analytics";
 
 type SortOption = "featured" | "price-asc" | "price-desc";
 
+const FEATURED_ORDER = [
+  "little-festive-sausage-christmas-crewneck",
+  "you-snacks-christmas-crewneck-sweatshirt",
+  "little-evergreen-garment-dyed-crewneck",
+  "the-cookie-club-embroidered-cord-sweatshirt",
+  "out-of-office-christmas-long-sleeve-tee",
+  "santas-little-troublemakers-christmas-crewneck",
+  "merry-little-moments-unisex-christmas-tee",
+];
+
 interface CatalogBrowserProps {
   products: StoreProduct[];
   activeCollectionSlug?: string;
@@ -67,6 +77,12 @@ export function CatalogBrowser({
           (b.variants[0]?.unitPrice.value ?? 0) -
           (a.variants[0]?.unitPrice.value ?? 0)
       );
+    } else {
+      copy.sort((a, b) => {
+        const ia = FEATURED_ORDER.indexOf(a.slug);
+        const ib = FEATURED_ORDER.indexOf(b.slug);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      });
     }
     return copy;
   }, [products, sortBy]);

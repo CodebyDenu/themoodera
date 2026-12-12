@@ -124,6 +124,11 @@ export function ProductCard({ product }: { product: StoreProduct }) {
         }}
         className="relative block aspect-[4/5] w-full overflow-hidden bg-soft-grey focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vintage-cherry"
       >
+        {product.slug === "little-festive-sausage-christmas-crewneck" && (
+          <span className="absolute top-2.5 left-2.5 z-10 bg-vintage-cherry text-paper-ivory px-2.5 py-1 text-[10px] font-sans font-medium tracking-[0.08em] uppercase rounded-[1px]">
+            Top Selling · Men &amp; Women
+          </span>
+        )}
         {primaryImage && (
           <motion.div
             animate={{ scale: isHovered ? 1.025 : 1 }}
