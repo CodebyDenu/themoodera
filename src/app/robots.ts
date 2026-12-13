@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/api/", "/cart", "/account"],
+        disallow: ["/admin", "/api/", "/cart", "/account", "/pulse"],
       },
     ],
     sitemap: "https://themoodera.com/sitemap.xml",

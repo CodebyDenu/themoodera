@@ -161,5 +161,29 @@ export async function ensureTables(): Promise<void> {
     )
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS ad_funnel_events (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      session_id VARCHAR(128) NOT NULL,
+      traffic_source VARCHAR(32) NOT NULL DEFAULT 'organic',
+      has_gclid TINYINT(1) NOT NULL DEFAULT 0,
+      utm_source VARCHAR(128),
+      utm_medium VARCHAR(128),
+      utm_campaign VARCHAR(255),
+      utm_content VARCHAR(255),
+      utm_term VARCHAR(255),
+      event_name VARCHAR(64) NOT NULL,
+      page_path VARCHAR(255),
+      product_slug VARCHAR(255),
+      variant_label VARCHAR(255),
+      value DECIMAL(10, 2),
+      currency VARCHAR(10) DEFAULT 'GBP',
+      device_type VARCHAR(16) DEFAULT 'desktop',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_funnel_source_created (traffic_source, created_at),
+      INDEX idx_funnel_session (session_id, created_at)
+    )
+  `);
+
   globalForMysql.__tmeSchemaReady = true;
 }

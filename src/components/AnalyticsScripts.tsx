@@ -11,6 +11,7 @@ import {
   ensureGtagStub,
   flushPendingMetaEvents,
   getAttributedPageLocation,
+  recordAdFunnelStep,
 } from "@/lib/analytics";
 import { safeLocalGet } from "@/lib/storage";
 
@@ -31,6 +32,7 @@ export function AnalyticsScripts() {
   const [consented, setConsented] = useState(false);
   const pathname = usePathname();
   const lastTrackedPathRef = useRef<string | null>(null);
+  const lastFunnelPathRef = useRef<string | null>(null);
 
   const metaPixelId =
     normalizeEnvId(process.env.NEXT_PUBLIC_META_PIXEL_ID) ||
@@ -93,6 +95,14 @@ export function AnalyticsScripts() {
       window.removeEventListener("tme-pixel-ready", flushPendingMetaEvents);
     };
   }, []);
+
+  // Record paid ad click PageViews in first-party funnel explorer (no cookies/PII)
+  useEffect(() => {
+    captureLandingUtms();
+    if (lastFunnelPathRef.current === pathname) return;
+    lastFunnelPathRef.current = pathname;
+    recordAdFunnelStep({ eventName: "PageView", pagePath: pathname });
+  }, [pathname]);
 
   // Track client-side App Router navigation without duplicating initial page_view
   useEffect(() => {
