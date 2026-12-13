@@ -99,11 +99,11 @@ export const FIXTURE_PRODUCTS: StoreProduct[] = [
     collectionSlugs: ["the-christmas-era"],
     collectionLabel: "The Christmas Era",
     shortIntro:
-      "A little holiday cheer, without taking winter too seriously. Soft fleece with a crisp printed dachshund motif.",
+      "A playful dachshund Christmas sweatshirt in soft crimson fleece — a cosy, breathable printed alternative to itchy knitted sausage dog Christmas jumpers.",
     artworkType: "Printed Artwork",
     materialSummary: "Midweight cotton-polyester fleece",
     description:
-      "Featuring our original Little Festive Sausage printed artwork on a warm crimson crewneck. Made to order for cosy December days.",
+      "Featuring our original Little Festive Sausage printed dachshund artwork on a warm crimson unisex crewneck sweatshirt. Made to order for cosy December days and dog-lover gifting.",
     detailsBullets: [
       "Midweight 8.0 oz cotton-polyester fleece",
       "50% cotton, 50% polyester air-jet spun yarn",

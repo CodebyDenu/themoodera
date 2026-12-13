@@ -18,11 +18,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const { product } = await fetchProductBySlug(slug);
-  const title = product
-    ? `${product.name} | The Mood Era`
-    : "Product | The Mood Era";
-  const description =
-    product?.shortIntro ?? "Editorial unisex apparel by The Mood Era.";
+  const isDachshund = slug === "little-festive-sausage-christmas-crewneck";
+  const title = isDachshund
+    ? "Little Festive Sausage — Dachshund Christmas Sweatshirt | The Mood Era"
+    : product
+      ? `${product.name} | The Mood Era`
+      : "Product | The Mood Era";
+  const description = isDachshund
+    ? "Unisex dachshund Christmas sweatshirt in crimson midweight fleece. A cosy printed alternative to knitted sausage dog Christmas jumpers, priced in GBP and made to order."
+    : product?.shortIntro ?? "Editorial unisex apparel by The Mood Era.";
   const primaryImage = product?.images?.[0]?.url;
 
   return {

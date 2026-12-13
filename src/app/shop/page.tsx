@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
+import { ShopTrustBand } from "@/components/ShopTrustBand";
 import { fetchAllProducts } from "@/lib/catalog-server";
 import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Shop All | The Mood Era",
+  title: "Shop Christmas Sweatshirts, Jumpers & Festive Tees | The Mood Era",
   description:
-    "Browse The Mood Era's unisex seasonal apparel, embroidered cord sweatshirts, garment-dyed crewnecks, and holiday tees — designed for everyone and made for gifting.",
+    "Shop unisex Christmas sweatshirts, novelty festive jumpers, embroidered cord crewnecks and holiday tees in GBP. Made to order with UK delivery and clear sizing.",
   alternates: { canonical: "/shop" },
   openGraph: {
     type: "website",
-    title: "Shop All | The Mood Era",
+    title: "Shop Christmas Sweatshirts, Jumpers & Festive Tees | The Mood Era",
     description:
-      "Unisex seasonal apparel, embroidered cord sweatshirts, and garment-dyed crewnecks by The Mood Era.",
+      "Unisex Christmas sweatshirts, embroidered cord crewnecks and festive tees in GBP by The Mood Era.",
     images: [{ url: "/og-image.png", alt: "The Mood Era — Shop All" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Shop All | The Mood Era",
+    title: "Shop Christmas Sweatshirts, Jumpers & Festive Tees | The Mood Era",
     description:
-      "Unisex seasonal apparel, embroidered cord sweatshirts, and garment-dyed crewnecks by The Mood Era.",
+      "Unisex Christmas sweatshirts, embroidered cord crewnecks and festive tees in GBP by The Mood Era.",
     images: ["/og-image.png"],
   },
 };
@@ -58,22 +60,37 @@ export default async function ShopPage() {
           </p>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h1 className="font-serif text-4xl sm:text-5xl leading-[1.02] tracking-[-0.015em]">
-              Shop <span className="italic">All Pieces</span>
+              Shop <span className="italic">Christmas Sweatshirts &amp; Tees</span>
             </h1>
             <div className="max-w-md space-y-2">
               <p className="text-[13px] sm:text-[14px] leading-relaxed text-ink-black/75">
-                Small-batch printed tees, garment-dyed crewnecks, and embroidered
-                corduroy made to order for slow winter days.
+                Small-batch printed fleece sweatshirts, garment-dyed crewnecks,
+                and embroidered cord — a softer, breathable alternative to
+                heavy knitted Christmas jumpers.
               </p>
               <p className="text-[12px] font-sans tracking-[0.02em] text-vintage-cherry">
-                Relaxed unisex fits designed for everyone — effortless to wear,
-                easy to gift to your favorite person.
+                Relaxed unisex fits for men &amp; women — priced in GBP and
+                made to order for gifting.{" "}
+                <Link
+                  href="/christmas-jumpers"
+                  className="underline underline-offset-4 text-ink-black/80 hover:text-vintage-cherry"
+                >
+                  Christmas Jumpers Edit
+                </Link>{" "}
+                ·{" "}
+                <Link
+                  href="/funny-christmas-jumpers"
+                  className="underline underline-offset-4 text-ink-black/80 hover:text-vintage-cherry"
+                >
+                  Funny Designs
+                </Link>
               </p>
             </div>
           </div>
         </section>
 
         <CatalogBrowser products={products} isLive={isLive} />
+        <ShopTrustBand />
       </main>
 
       <Footer />
