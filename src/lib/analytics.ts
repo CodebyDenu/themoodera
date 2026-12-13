@@ -1,3 +1,10 @@
+import {
+  safeLocalGet,
+  safeSessionGet,
+  safeSessionRemove,
+  safeSessionSet,
+} from "@/lib/storage";
+
 /**
  * Client-side analytics dispatcher for Meta Pixel, Google Tag (GA4 + Google Ads),
  * and internal MySQL analytics. Respects UK marketing cookie consent (Consent Mode v2)
@@ -53,16 +60,22 @@ export interface TrackEventPayload {
 
 const CONSENT_KEY = "tme_analytics_consent";
 const ATTRIBUTION_STORAGE_KEY = "tme_attribution_params";
-const ATTRIBUTION_KEYS = [
-  "fbclid",
-  "gclid",
-  "gbraid",
-  "wbraid",
+const LANDING_UTM_KEY = "tme_landing_utms";
+const LANDING_URL_KEY = "tme_landing_url";
+const AD_CONTEXT_KEY = "tme_ad_context";
+const UTM_KEYS = [
   "utm_source",
   "utm_medium",
   "utm_campaign",
   "utm_content",
   "utm_term",
+] as const;
+const ATTRIBUTION_KEYS = [
+  "fbclid",
+  "gclid",
+  "gbraid",
+  "wbraid",
+  ...UTM_KEYS,
 ] as const;
 
 declare global {
@@ -81,10 +94,151 @@ declare global {
 
 export function hasMarketingConsent(): boolean {
   if (typeof window === "undefined") return false;
+  return safeLocalGet(CONSENT_KEY) === "granted";
+}
+
+/**
+ * Preserve non-PII campaign UTM tags & landing URL in memory/sessionStorage on first
+ * landing so client-side navigation before clicking Accept doesn't lose Paid Social/Search attribution.
+ */
+export function captureLandingUtms(): void {
+  if (typeof window === "undefined") return;
   try {
-    return localStorage.getItem(CONSENT_KEY) === "granted";
+    if (!safeSessionGet(LANDING_URL_KEY)) {
+      safeSessionSet(LANDING_URL_KEY, window.location.href);
+    }
+    const searchParams = new URLSearchParams(window.location.search);
+    const existingRaw = safeSessionGet(LANDING_UTM_KEY);
+    const existing: Record<string, string> = existingRaw
+      ? (JSON.parse(existingRaw) as Record<string, string>)
+      : {};
+    let changed = false;
+    for (const key of UTM_KEYS) {
+      const val = searchParams.get(key);
+      if (val && existing[key] !== val) {
+        existing[key] = val;
+        changed = true;
+      }
+    }
+    if (changed) {
+      safeSessionSet(LANDING_UTM_KEY, JSON.stringify(existing));
+    }
+
+    // Classify paid ad click context (gclid/gbraid/wbraid -> google_ads, fbclid -> meta_ads)
+    const hasGclid = Boolean(
+      searchParams.get("gclid") ||
+        searchParams.get("gbraid") ||
+        searchParams.get("wbraid")
+    );
+    const hasFbclid = Boolean(searchParams.get("fbclid"));
+    const utmSource = (existing.utm_source || "").toLowerCase();
+    const utmMedium = (existing.utm_medium || "").toLowerCase();
+
+    let trafficSource: "google_ads" | "meta_ads" | null = null;
+    if (
+      hasGclid ||
+      utmSource.includes("google") ||
+      utmMedium === "cpc" ||
+      utmMedium === "ppc" ||
+      utmMedium === "paid_search"
+    ) {
+      trafficSource = "google_ads";
+    } else if (
+      hasFbclid ||
+      utmSource.includes("facebook") ||
+      utmSource.includes("instagram") ||
+      utmSource.includes("meta") ||
+      utmMedium === "paid_social"
+    ) {
+      trafficSource = "meta_ads";
+    }
+
+    if (trafficSource) {
+      safeSessionSet(
+        AD_CONTEXT_KEY,
+        JSON.stringify({
+          trafficSource,
+          hasGclid,
+          utmSource: existing.utm_source,
+          utmMedium: existing.utm_medium,
+          utmCampaign: existing.utm_campaign,
+          utmContent: existing.utm_content,
+          utmTerm: existing.utm_term,
+        })
+      );
+    }
   } catch {
-    return false;
+    // Ignore malformed JSON
+  }
+}
+
+/** Record an anonymous ad-click funnel step to first-party MySQL for the funnel explorer. */
+export function recordAdFunnelStep(payload: {
+  eventName: TrackingEventName;
+  pagePath?: string;
+  productSlug?: string;
+  variantLabel?: string;
+  value?: number;
+  currency?: string;
+}): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = safeSessionGet(AD_CONTEXT_KEY);
+    if (!raw) return;
+    const ctx = JSON.parse(raw) as {
+      trafficSource: string;
+      hasGclid?: boolean;
+      utmSource?: string;
+      utmMedium?: string;
+      utmCampaign?: string;
+      utmContent?: string;
+      utmTerm?: string;
+    };
+    const deviceType = window.innerWidth < 768 ? "mobile" : "desktop";
+    void fetch("/api/ad-funnel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: getSessionId(),
+        trafficSource: ctx.trafficSource,
+        hasGclid: Boolean(ctx.hasGclid),
+        utmSource: ctx.utmSource,
+        utmMedium: ctx.utmMedium,
+        utmCampaign: ctx.utmCampaign,
+        utmContent: ctx.utmContent,
+        utmTerm: ctx.utmTerm,
+        eventName: payload.eventName,
+        pagePath: payload.pagePath ?? window.location.pathname,
+        productSlug: payload.productSlug,
+        variantLabel: payload.variantLabel,
+        value: payload.value,
+        currency: payload.currency ?? "GBP",
+        deviceType,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-blocking
+  }
+}
+
+/** Return the current URL enriched with captured landing UTMs if the user navigated before consenting. */
+export function getAttributedPageLocation(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const url = new URL(window.location.href);
+    const utmRaw = safeSessionGet(LANDING_UTM_KEY);
+    if (utmRaw) {
+      const utms = JSON.parse(utmRaw) as Record<string, string>;
+      for (const [k, v] of Object.entries(utms)) {
+        if (v && !url.searchParams.has(k)) {
+          url.searchParams.set(k, v);
+        }
+      }
+    }
+    return url.toString();
+  } catch {
+    return window.location.href;
   }
 }
 
@@ -121,13 +275,20 @@ export function captureAttributionParams(): void {
   if (typeof window === "undefined" || !hasMarketingConsent()) return;
   try {
     const searchParams = new URLSearchParams(window.location.search);
-    let existing: Record<string, string> = {};
-    const raw = sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
-    if (raw) {
-      existing = JSON.parse(raw) as Record<string, string>;
+    const raw = safeSessionGet(ATTRIBUTION_STORAGE_KEY);
+    const existing: Record<string, string> = raw
+      ? (JSON.parse(raw) as Record<string, string>)
+      : {};
+
+    const utmRaw = safeSessionGet(LANDING_UTM_KEY);
+    if (utmRaw) {
+      const utms = JSON.parse(utmRaw) as Record<string, string>;
+      for (const [k, v] of Object.entries(utms)) {
+        if (v && !existing[k]) existing[k] = v;
+      }
     }
 
-    let changed = false;
+    let changed = Object.keys(existing).length > 0;
     for (const key of ATTRIBUTION_KEYS) {
       const val = searchParams.get(key);
       if (val) {
@@ -137,7 +298,7 @@ export function captureAttributionParams(): void {
     }
 
     if (changed) {
-      sessionStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(existing));
+      safeSessionSet(ATTRIBUTION_STORAGE_KEY, JSON.stringify(existing));
     }
   } catch {
     // Ignore storage errors
@@ -147,11 +308,7 @@ export function captureAttributionParams(): void {
 /** Clear stored attribution parameters when consent is declined or withdrawn. */
 export function clearAttributionParams(): void {
   if (typeof window === "undefined") return;
-  try {
-    sessionStorage.removeItem(ATTRIBUTION_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  safeSessionRemove(ATTRIBUTION_STORAGE_KEY);
 }
 
 /**
@@ -165,7 +322,7 @@ export function appendAttributionToUrl(rawUrl: string): string {
 
   try {
     const url = new URL(rawUrl);
-    const storedRaw = sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
+    const storedRaw = safeSessionGet(ATTRIBUTION_STORAGE_KEY);
     if (storedRaw) {
       const stored = JSON.parse(storedRaw) as Record<string, string>;
       for (const [key, val] of Object.entries(stored)) {
@@ -256,6 +413,17 @@ export async function trackEvent(payload: TrackEventPayload): Promise<void> {
 
   const currency = payload.currency ?? "GBP";
   const hasConsent = hasMarketingConsent();
+
+  // 0. First-party anonymous paid-click funnel log (tracks Google Ads / Meta clicks through funnel)
+  if (payload.eventName !== "Purchase") {
+    recordAdFunnelStep({
+      eventName: payload.eventName,
+      productSlug: payload.productSlug,
+      variantLabel: payload.variantLabel,
+      value: payload.value,
+      currency,
+    });
+  }
 
   // 1. Meta Pixel: preserve existing dataset 1213913094629451 without Fourthwall overlap
   if (hasConsent && META_PIXEL_EVENTS.has(payload.eventName)) {

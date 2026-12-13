@@ -51,7 +51,9 @@ export function ChristmasCountdown({
   }, []);
 
   if (!time || time.expired) {
-    return null;
+    return compact ? (
+      <span className="inline-block min-w-[132px]" aria-hidden="true" />
+    ) : null;
   }
 
   const formatted = `${time.days}d : ${pad(time.hours)}h : ${pad(time.minutes)}m : ${pad(time.seconds)}s`;

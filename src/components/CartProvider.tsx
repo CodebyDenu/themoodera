@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -13,6 +14,7 @@ import {
   changeCartItems as fwChangeCartItems,
   createCart as fwCreateCart,
   decodeHtmlEntities,
+  FourthwallApiError,
   type FourthwallCartItem,
   getCart as fwGetCart,
   getCheckoutUrl,
@@ -20,6 +22,11 @@ import {
   hasStorefrontToken,
   removeFromCart as fwRemoveFromCart,
 } from "@/lib/fourthwall";
+import {
+  safeLocalGet,
+  safeLocalRemove,
+  safeLocalSet,
+} from "@/lib/storage";
 import {
   isSupportedCurrency,
   type SupportedCurrency,
@@ -120,6 +127,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cartIdRef = useRef<string | null>(null);
+  const checkoutInFlightRef = useRef(false);
+
+  const persistCartId = useCallback((id: string | null) => {
+    cartIdRef.current = id;
+    setCartId(id);
+    if (id) {
+      safeLocalSet(CART_ID_KEY, id);
+    } else {
+      safeLocalRemove(CART_ID_KEY);
+    }
+  }, []);
 
   // Fetch live Fourthwall catalog & variant prices
   const syncLivePrices = useCallback(
@@ -165,7 +184,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const urlCurrency = new URLSearchParams(window.location.search).get(
         "currency"
       );
-      const savedCurrency = localStorage.getItem(CURRENCY_KEY);
+      const savedCurrency = safeLocalGet(CURRENCY_KEY);
       const initialCurrency: SupportedCurrency =
         urlCurrency && isSupportedCurrency(urlCurrency)
           ? urlCurrency
@@ -174,33 +193,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             : "GBP";
 
       if (urlCurrency && isSupportedCurrency(urlCurrency)) {
-        try {
-          localStorage.setItem(CURRENCY_KEY, urlCurrency);
-        } catch {
-          // ignore
-        }
+        safeLocalSet(CURRENCY_KEY, urlCurrency);
       }
 
       if (active) {
         setCurrencyState(initialCurrency);
       }
 
-      void syncLivePrices(initialCurrency);
+      if (initialCurrency !== "GBP") {
+        void syncLivePrices(initialCurrency);
+      } else {
+        setTimeout(() => {
+          if (active) void syncLivePrices(initialCurrency);
+        }, 1200);
+      }
 
       if (isLiveCart) {
-        const storedId = localStorage.getItem(CART_ID_KEY);
+        const storedId = safeLocalGet(CART_ID_KEY);
         if (!storedId) return;
         try {
           const fwCart = await fwGetCart(storedId, initialCurrency);
           if (!active) return;
+          cartIdRef.current = fwCart.id;
           setCartId(fwCart.id);
           setItems(mapFourthwallCartItems(fwCart.items));
         } catch {
-          localStorage.removeItem(CART_ID_KEY);
+          persistCartId(null);
         }
       } else {
         try {
-          const raw = localStorage.getItem(DEV_CART_KEY);
+          const raw = safeLocalGet(DEV_CART_KEY);
           if (raw && active) {
             setItems(JSON.parse(raw) as CartLineItem[]);
           }
@@ -213,27 +235,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isLiveCart, refreshReviewSummary, syncLivePrices]);
+  }, [isLiveCart, persistCartId, refreshReviewSummary, syncLivePrices]);
 
   // Persist dev cart items when in fixture mode
   useEffect(() => {
     if (!isLiveCart) {
-      try {
-        localStorage.setItem(DEV_CART_KEY, JSON.stringify(items));
-      } catch {
-        // ignore
-      }
+      safeLocalSet(DEV_CART_KEY, JSON.stringify(items));
     }
   }, [items, isLiveCart]);
 
   const setCurrency = useCallback(
     async (next: SupportedCurrency) => {
       setCurrencyState(next);
-      try {
-        localStorage.setItem(CURRENCY_KEY, next);
-      } catch {
-        // ignore
-      }
+      safeLocalSet(CURRENCY_KEY, next);
 
       void syncLivePrices(next);
 
@@ -281,20 +295,41 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async (input: AddItemInput): Promise<boolean> => {
       setError(null);
       setIsLoading(true);
+      let resolvedCartId = cartIdRef.current ?? cartId;
       try {
         if (isLiveCart) {
           let updated;
-          if (!cartId) {
+          if (!resolvedCartId) {
             updated = await fwCreateCart(
               [{ variantId: input.variantId, quantity: input.quantity }],
               currency
             );
-            setCartId(updated.id);
-            localStorage.setItem(CART_ID_KEY, updated.id);
+            resolvedCartId = updated.id;
+            persistCartId(updated.id);
           } else {
-            updated = await fwAddToCart(cartId, [
-              { variantId: input.variantId, quantity: input.quantity },
-            ]);
+            try {
+              updated = await fwAddToCart(
+                resolvedCartId,
+                [{ variantId: input.variantId, quantity: input.quantity }],
+                currency
+              );
+            } catch (addErr) {
+              if (addErr instanceof FourthwallApiError && addErr.status === 404) {
+                persistCartId(null);
+                const rebuildItems = [
+                  ...items.map((i) => ({
+                    variantId: i.variantId,
+                    quantity: i.quantity,
+                  })),
+                  { variantId: input.variantId, quantity: input.quantity },
+                ];
+                updated = await fwCreateCart(rebuildItems, currency);
+                resolvedCartId = updated.id;
+                persistCartId(updated.id);
+              } else {
+                throw addErr;
+              }
+            }
           }
           setItems(mapFourthwallCartItems(updated.items));
         } else {
@@ -329,23 +364,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           ],
           value: input.unitPrice * input.quantity,
           currency: input.currency,
-          cartId: cartId ?? undefined,
+          cartId: resolvedCartId ?? undefined,
         });
 
         setIsOpen(true);
         return true;
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not add item to bag. Please try again."
-        );
+      } catch {
+        setError("Could not add item to bag. Please check your connection and try again.");
         return false;
       } finally {
         setIsLoading(false);
       }
     },
-    [cartId, currency, isLiveCart]
+    [cartId, currency, isLiveCart, items, persistCartId]
   );
 
   const updateQuantity = useCallback(
@@ -353,12 +384,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (quantity < 1) return;
       setError(null);
       setIsLoading(true);
+      const activeCartId = cartIdRef.current ?? cartId;
       try {
-        if (isLiveCart && cartId) {
-          const updated = await fwChangeCartItems(cartId, [
-            { variantId, quantity },
-          ]);
-          setItems(mapFourthwallCartItems(updated.items));
+        if (isLiveCart && activeCartId) {
+          try {
+            const updated = await fwChangeCartItems(
+              activeCartId,
+              [{ variantId, quantity }],
+              currency
+            );
+            setItems(mapFourthwallCartItems(updated.items));
+          } catch (err) {
+            if (err instanceof FourthwallApiError && err.status === 404) {
+              persistCartId(null);
+              const rebuilt = items.map((i) => ({
+                variantId: i.variantId,
+                quantity: i.variantId === variantId ? quantity : i.quantity,
+              }));
+              const updated = await fwCreateCart(rebuilt, currency);
+              persistCartId(updated.id);
+              setItems(mapFourthwallCartItems(updated.items));
+            } else {
+              throw err;
+            }
+          }
         } else {
           setItems((prev) =>
             prev.map((i) =>
@@ -372,7 +421,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [cartId, isLiveCart]
+    [cartId, currency, isLiveCart, items, persistCartId]
   );
 
   const removeItem = useCallback(
@@ -380,10 +429,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       setIsLoading(true);
       const removed = items.find((i) => i.variantId === variantId);
+      const activeCartId = cartIdRef.current ?? cartId;
       try {
-        if (isLiveCart && cartId) {
-          const updated = await fwRemoveFromCart(cartId, [{ variantId }]);
-          setItems(mapFourthwallCartItems(updated.items));
+        if (isLiveCart && activeCartId) {
+          try {
+            const updated = await fwRemoveFromCart(
+              activeCartId,
+              [{ variantId }],
+              currency
+            );
+            setItems(mapFourthwallCartItems(updated.items));
+          } catch (err) {
+            if (err instanceof FourthwallApiError && err.status === 404) {
+              persistCartId(null);
+              const remaining = items
+                .filter((i) => i.variantId !== variantId)
+                .map((i) => ({ variantId: i.variantId, quantity: i.quantity }));
+              if (remaining.length > 0) {
+                const updated = await fwCreateCart(remaining, currency);
+                persistCartId(updated.id);
+                setItems(mapFourthwallCartItems(updated.items));
+              } else {
+                setItems([]);
+              }
+            } else {
+              throw err;
+            }
+          }
         } else {
           setItems((prev) => prev.filter((i) => i.variantId !== variantId));
         }
@@ -399,7 +471,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             quantity: removed.quantity,
             value: removed.unitPrice * removed.quantity,
             currency: removed.currency,
-            cartId: cartId ?? undefined,
+            cartId: activeCartId ?? undefined,
           });
         }
       } catch {
@@ -408,45 +480,79 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [cartId, isLiveCart, items]
+    [cartId, currency, isLiveCart, items, persistCartId]
   );
 
   const proceedToCheckout = useCallback(async () => {
     setError(null);
-    if (items.length === 0) return;
+    if (items.length === 0 || checkoutInFlightRef.current) return;
 
-    void trackEvent({
-      eventName: "InitiateCheckout",
-      numItems: totalItems,
-      contents: items.map((i) => ({
-        id: i.variantId || i.productId,
-        quantity: i.quantity,
-        item_price: i.unitPrice,
-      })),
-      gaItems: items.map((i) => ({
-        item_id: i.variantId || i.productId,
-        item_name: i.productName,
-        item_variant: i.variantLabel,
-        price: i.unitPrice,
-        quantity: i.quantity,
-      })),
-      value: subtotal,
-      currency,
-      cartId: cartId ?? undefined,
-    });
-
-    if (!isLiveCart || !cartId) {
-      setError(
-        "Connect NEXT_PUBLIC_FOURTHWALL_STOREFRONT_TOKEN in .env.local to initialize live Fourthwall checkout."
-      );
+    if (!isLiveCart) {
+      setError("Checkout is temporarily unavailable. Please try again shortly.");
       return;
     }
 
-    const { appendAttributionToUrl } = await import("@/lib/analytics");
-    window.location.href = appendAttributionToUrl(
-      getCheckoutUrl(cartId, currency)
-    );
-  }, [cartId, currency, isLiveCart, items, subtotal, totalItems]);
+    checkoutInFlightRef.current = true;
+    setIsLoading(true);
+
+    try {
+      let activeCartId = cartIdRef.current ?? cartId;
+      if (!activeCartId) {
+        const created = await fwCreateCart(
+          items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+          currency
+        );
+        activeCartId = created.id;
+        persistCartId(created.id);
+      } else {
+        try {
+          await fwGetCart(activeCartId, currency);
+        } catch (err) {
+          if (err instanceof FourthwallApiError && err.status === 404) {
+            persistCartId(null);
+            const recreated = await fwCreateCart(
+              items.map((i) => ({
+                variantId: i.variantId,
+                quantity: i.quantity,
+              })),
+              currency
+            );
+            activeCartId = recreated.id;
+            persistCartId(recreated.id);
+          }
+        }
+      }
+
+      void trackEvent({
+        eventName: "InitiateCheckout",
+        numItems: totalItems,
+        contents: items.map((i) => ({
+          id: i.variantId || i.productId,
+          quantity: i.quantity,
+          item_price: i.unitPrice,
+        })),
+        gaItems: items.map((i) => ({
+          item_id: i.variantId || i.productId,
+          item_name: i.productName,
+          item_variant: i.variantLabel,
+          price: i.unitPrice,
+          quantity: i.quantity,
+        })),
+        value: subtotal,
+        currency,
+        cartId: activeCartId,
+      });
+
+      const { appendAttributionToUrl } = await import("@/lib/analytics");
+      window.location.href = appendAttributionToUrl(
+        getCheckoutUrl(activeCartId, currency)
+      );
+    } catch {
+      checkoutInFlightRef.current = false;
+      setIsLoading(false);
+      setError("Unable to open checkout right now. Please try again.");
+    }
+  }, [cartId, currency, isLiveCart, items, persistCartId, subtotal, totalItems]);
 
   return (
     <CartContext.Provider

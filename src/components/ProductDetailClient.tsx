@@ -528,6 +528,22 @@ export function ProductDetailClient({
                           setSelectedColor(color.name);
                           setActiveImageIdx(0);
                           setErrorMessage(null);
+                          const currentAvailable = product.variants.some(
+                            (v) =>
+                              v.attributes?.color?.name === color.name &&
+                              v.attributes?.size?.name === selectedSize &&
+                              v.stock.type !== "OUT_OF_STOCK"
+                          );
+                          if (!currentAvailable) {
+                            const nextAvail = product.variants.find(
+                              (v) =>
+                                v.attributes?.color?.name === color.name &&
+                                v.stock.type !== "OUT_OF_STOCK"
+                            );
+                            if (nextAvail?.attributes?.size?.name) {
+                              setSelectedSize(nextAvail.attributes.size.name);
+                            }
+                          }
                         }}
                         className={`w-7 h-7 rounded-full cursor-pointer transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vintage-cherry ${
                           isSelected
@@ -737,10 +753,16 @@ export function ProductDetailClient({
               <p className="font-sans text-[12px] font-medium truncate text-ink-black">
                 {product.name}
               </p>
-              <p className="font-sans text-[12px] text-ink-black/70 tabular-nums">
-                {selectedSize ? `${selectedSize} · ` : ""}
-                {formattedPrice}
-              </p>
+              {errorMessage ? (
+                <p className="font-sans text-[11px] text-vintage-cherry truncate">
+                  {errorMessage}
+                </p>
+              ) : (
+                <p className="font-sans text-[12px] text-ink-black/70 tabular-nums">
+                  {selectedSize ? `${selectedSize} · ` : ""}
+                  {formattedPrice}
+                </p>
+              )}
             </div>
             <Button
               variant="purchase"

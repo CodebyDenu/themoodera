@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { safeLocalGet, safeLocalSet } from "@/lib/storage";
 
 export const CONSENT_STORAGE_KEY = "tme_analytics_consent";
 
@@ -10,13 +11,9 @@ export function ConsentBanner() {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const saved = localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (!saved) {
-        timer = setTimeout(() => setVisible(true), 600);
-      }
-    } catch {
-      // ignore
+    const saved = safeLocalGet(CONSENT_STORAGE_KEY);
+    if (!saved) {
+      timer = setTimeout(() => setVisible(true), 150);
     }
 
     const handleOpen = () => setVisible(true);
@@ -28,8 +25,8 @@ export function ConsentBanner() {
   }, []);
 
   function respond(choice: "granted" | "denied") {
+    safeLocalSet(CONSENT_STORAGE_KEY, choice);
     try {
-      localStorage.setItem(CONSENT_STORAGE_KEY, choice);
       window.dispatchEvent(new Event("tme-consent-change"));
     } catch {
       // ignore
@@ -43,7 +40,7 @@ export function ConsentBanner() {
     <div
       role="dialog"
       aria-label="Cookie and analytics preferences"
-      className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-40 bg-paper-ivory border border-ink-black/20 p-5"
+      className="fixed bottom-16 sm:bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-40 bg-paper-ivory border border-ink-black/20 p-5"
     >
       <p className="font-sans text-[12px] leading-relaxed text-ink-black/80">
         We use essential storage for your shopping bag and, with your
