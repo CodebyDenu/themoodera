@@ -42,15 +42,25 @@ interface VisitorJourney {
   deviceType: string;
   startedAt: string;
   lastActiveAt: string;
+  durationSeconds: number;
   furthestStep: string;
   events: JourneyEvent[];
 }
 
 interface FunnelApiResponse {
   configured: boolean;
+  avgTimeSeconds?: number;
   funnel: FunnelStats;
   campaigns: CampaignRow[];
   journeys: VisitorJourney[];
+}
+
+function formatDuration(totalSeconds: number): string {
+  if (!totalSeconds || totalSeconds <= 0) return "< 5s";
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  if (mins === 0) return `${secs}s`;
+  return `${mins}m ${secs}s`;
 }
 
 const STEP_LABELS: Record<string, string> = {
@@ -188,9 +198,17 @@ export function AdFunnelExplorerClient() {
         <section>
           <div className="flex items-baseline justify-between mb-4">
             <h2 className="font-serif text-2xl">Conversion Funnel</h2>
-            <p className="text-[12px] text-ink-black/60">
-              Unique visitor sessions per step
-            </p>
+            <div className="flex items-center gap-4 text-[12px] text-ink-black/70">
+              <span>
+                Avg. Time on Site:{" "}
+                <strong className="text-ink-black">
+                  {formatDuration(data?.avgTimeSeconds ?? 0)}
+                </strong>
+              </span>
+              <span className="hidden sm:inline text-ink-black/50">
+                Unique visitor sessions per step
+              </span>
+            </div>
           </div>
 
           <div className="border border-hairline bg-soft-grey/40 p-5 sm:p-6 space-y-4">
@@ -352,7 +370,10 @@ export function AdFunnelExplorerClient() {
                       )}
                     </div>
 
-                    <div className="text-[12px] text-ink-black/70 flex items-center gap-3">
+                    <div className="text-[12px] text-ink-black/70 flex flex-wrap items-center gap-3">
+                      <span className="px-2 py-0.5 border border-hairline bg-soft-grey/50 text-ink-black font-medium tabular-nums">
+                        Time: {formatDuration(j.durationSeconds)}
+                      </span>
                       <span>
                         Furthest:{" "}
                         <strong className="text-vintage-cherry">

@@ -96,13 +96,41 @@ export function AnalyticsScripts() {
     };
   }, []);
 
-  // Record paid ad click PageViews in first-party funnel explorer (no cookies/PII)
+  // Record paid ad click PageViews + real time-on-site heartbeats for funnel explorer
   useEffect(() => {
     captureLandingUtms();
-    if (lastFunnelPathRef.current === pathname) return;
-    lastFunnelPathRef.current = pathname;
-    recordAdFunnelStep({ eventName: "PageView", pagePath: pathname });
+    if (lastFunnelPathRef.current !== pathname) {
+      lastFunnelPathRef.current = pathname;
+      recordAdFunnelStep({ eventName: "PageView", pagePath: pathname });
+    }
   }, [pathname]);
+
+  useEffect(() => {
+    let beats = 0;
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible" && beats < 40) {
+        beats += 1;
+        recordAdFunnelStep({ eventName: "Heartbeat" });
+      }
+    }, 15000);
+
+    const handleLeave = () => {
+      recordAdFunnelStep({ eventName: "Heartbeat" });
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        handleLeave();
+      }
+    };
+
+    window.addEventListener("pagehide", handleLeave);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("pagehide", handleLeave);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   // Track client-side App Router navigation without duplicating initial page_view
   useEffect(() => {

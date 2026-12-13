@@ -20,7 +20,8 @@ export type TrackingEventName =
   | "RemoveFromCart"
   | "ViewCart"
   | "InitiateCheckout"
-  | "Purchase";
+  | "Purchase"
+  | "Heartbeat";
 
 export interface TrackingContentItem {
   id: string;
@@ -195,26 +196,37 @@ export function recordAdFunnelStep(payload: {
       utmTerm?: string;
     };
     const deviceType = window.innerWidth < 768 ? "mobile" : "desktop";
+    const bodyStr = JSON.stringify({
+      sessionId: getSessionId(),
+      trafficSource: ctx.trafficSource,
+      hasGclid: Boolean(ctx.hasGclid),
+      utmSource: ctx.utmSource,
+      utmMedium: ctx.utmMedium,
+      utmCampaign: ctx.utmCampaign,
+      utmContent: ctx.utmContent,
+      utmTerm: ctx.utmTerm,
+      eventName: payload.eventName,
+      pagePath: payload.pagePath ?? window.location.pathname,
+      productSlug: payload.productSlug,
+      variantLabel: payload.variantLabel,
+      value: payload.value,
+      currency: payload.currency ?? "GBP",
+      deviceType,
+    });
+
+    if (
+      payload.eventName === "Heartbeat" &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.sendBeacon === "function"
+    ) {
+      const blob = new Blob([bodyStr], { type: "application/json" });
+      if (navigator.sendBeacon("/api/ad-funnel", blob)) return;
+    }
+
     void fetch("/api/ad-funnel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sessionId: getSessionId(),
-        trafficSource: ctx.trafficSource,
-        hasGclid: Boolean(ctx.hasGclid),
-        utmSource: ctx.utmSource,
-        utmMedium: ctx.utmMedium,
-        utmCampaign: ctx.utmCampaign,
-        utmContent: ctx.utmContent,
-        utmTerm: ctx.utmTerm,
-        eventName: payload.eventName,
-        pagePath: payload.pagePath ?? window.location.pathname,
-        productSlug: payload.productSlug,
-        variantLabel: payload.variantLabel,
-        value: payload.value,
-        currency: payload.currency ?? "GBP",
-        deviceType,
-      }),
+      body: bodyStr,
       keepalive: true,
     }).catch(() => {});
   } catch {
@@ -401,6 +413,7 @@ const GA4_EVENT_MAP: Record<TrackingEventName, string> = {
   ViewCart: "view_cart",
   InitiateCheckout: "begin_checkout",
   Purchase: "purchase",
+  Heartbeat: "heartbeat",
 };
 
 /**

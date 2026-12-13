@@ -11,6 +11,7 @@ const ALLOWED_FUNNEL_EVENTS = new Set([
   "RemoveFromCart",
   "ViewCart",
   "InitiateCheckout",
+  "Heartbeat",
 ]);
 
 interface FunnelRow extends RowDataPacket {
@@ -183,6 +184,7 @@ export async function GET(req: Request) {
         deviceType: string;
         startedAt: string;
         lastActiveAt: string;
+        durationSeconds: number;
         furthestStep: string;
         events: Array<{
           eventName: string;
@@ -253,32 +255,51 @@ export async function GET(req: Request) {
           deviceType: r.device_type || "desktop",
           startedAt: ts,
           lastActiveAt: ts,
+          durationSeconds: 0,
           furthestStep: r.event_name,
           events: [],
         });
       }
       const j = journeyMap.get(r.session_id)!;
       j.lastActiveAt = ts;
+      j.durationSeconds = Math.max(
+        0,
+        Math.round(
+          (new Date(j.lastActiveAt).getTime() -
+            new Date(j.startedAt).getTime()) /
+            1000
+        )
+      );
       if (!j.utmCampaign && r.utm_campaign) j.utmCampaign = r.utm_campaign;
       if (!j.utmTerm && r.utm_term) j.utmTerm = r.utm_term;
       if (r.has_gclid === 1) j.hasGclid = true;
       if ((stepRank[r.event_name] ?? 0) >= (stepRank[j.furthestStep] ?? 0)) {
         j.furthestStep = r.event_name;
       }
-      j.events.push({
-        eventName: r.event_name,
-        pagePath: r.page_path,
-        productSlug: r.product_slug,
-        variantLabel: r.variant_label,
-        value: r.value !== null ? Number(r.value) : null,
-        currency: r.currency,
-        createdAt: ts,
-      });
+      if (r.event_name !== "Heartbeat") {
+        j.events.push({
+          eventName: r.event_name,
+          pagePath: r.page_path,
+          productSlug: r.product_slug,
+          variantLabel: r.variant_label,
+          value: r.value !== null ? Number(r.value) : null,
+          currency: r.currency,
+          createdAt: ts,
+        });
+      }
     }
 
     const journeys = Array.from(journeyMap.values())
       .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
       .slice(0, 60);
+
+    const avgTimeSeconds =
+      journeys.length > 0
+        ? Math.round(
+            journeys.reduce((sum, j) => sum + j.durationSeconds, 0) /
+              journeys.length
+          )
+        : 0;
 
     const campaigns = Array.from(campaignMap.values())
       .map((c) => ({
@@ -293,6 +314,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       configured: true,
+      avgTimeSeconds,
       funnel: {
         landed: sessionsByStep.landed.size,
         viewList: sessionsByStep.viewList.size,
