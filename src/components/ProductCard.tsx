@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import type { StoreProduct } from "@/lib/catalog";
 import { useCart } from "@/components/CartProvider";
@@ -17,7 +16,13 @@ interface ColorOption {
   secondaryImageUrl?: string;
 }
 
-export function ProductCard({ product }: { product: StoreProduct }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: StoreProduct;
+  priority?: boolean;
+}) {
   const { getLivePrice, reviewSummary } = useCart();
   const revStats = reviewSummary[product.slug];
   // Custom/dropped editorial images for this product
@@ -114,6 +119,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
             productSlug: product.slug,
             variantId: firstVariant?.id,
             contentName: product.name,
+            variantLabel: firstVariant?.name,
             itemCategory: product.collectionLabel,
             itemListId: product.collectionSlugs[0] || "all",
             itemListName: product.collectionLabel,
@@ -130,15 +136,12 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           </span>
         )}
         {primaryImage && (
-          <motion.div
-            animate={{ scale: isHovered ? 1.025 : 1 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full h-full"
-          >
+          <div className="relative w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.025]">
             <Image
               src={primaryImage}
               alt={product.name}
               fill
+              priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className={
                 primaryImage.includes("01-hero") ||
@@ -148,16 +151,12 @@ export function ProductCard({ product }: { product: StoreProduct }) {
                   : "object-cover object-top"
               }
             />
-          </motion.div>
+          </div>
         )}
 
-        {/* Secondary Image on Hover (when available) */}
-        {secondaryImage && (
-          <div
-            className={`absolute inset-0 transition-opacity duration-300 ${
-              isHovered ? "opacity-100" : "opacity-0"
-            }`}
-          >
+        {/* Secondary Image on Hover — mounted only on hover to halve initial page weight */}
+        {isHovered && secondaryImage && (
+          <div className="absolute inset-0 transition-opacity duration-300 opacity-100">
             <Image
               src={secondaryImage}
               alt={`${product.name} alternate view`}

@@ -1,3 +1,10 @@
+import {
+  safeLocalGet,
+  safeSessionGet,
+  safeSessionRemove,
+  safeSessionSet,
+} from "@/lib/storage";
+
 /**
  * Client-side analytics dispatcher for Meta Pixel, Google Tag (GA4 + Google Ads),
  * and internal MySQL analytics. Respects UK marketing cookie consent (Consent Mode v2)
@@ -53,16 +60,21 @@ export interface TrackEventPayload {
 
 const CONSENT_KEY = "tme_analytics_consent";
 const ATTRIBUTION_STORAGE_KEY = "tme_attribution_params";
-const ATTRIBUTION_KEYS = [
-  "fbclid",
-  "gclid",
-  "gbraid",
-  "wbraid",
+const LANDING_UTM_KEY = "tme_landing_utms";
+const LANDING_URL_KEY = "tme_landing_url";
+const UTM_KEYS = [
   "utm_source",
   "utm_medium",
   "utm_campaign",
   "utm_content",
   "utm_term",
+] as const;
+const ATTRIBUTION_KEYS = [
+  "fbclid",
+  "gclid",
+  "gbraid",
+  "wbraid",
+  ...UTM_KEYS,
 ] as const;
 
 declare global {
@@ -81,10 +93,57 @@ declare global {
 
 export function hasMarketingConsent(): boolean {
   if (typeof window === "undefined") return false;
+  return safeLocalGet(CONSENT_KEY) === "granted";
+}
+
+/**
+ * Preserve non-PII campaign UTM tags & landing URL in memory/sessionStorage on first
+ * landing so client-side navigation before clicking Accept doesn't lose Paid Social/Search attribution.
+ */
+export function captureLandingUtms(): void {
+  if (typeof window === "undefined") return;
   try {
-    return localStorage.getItem(CONSENT_KEY) === "granted";
+    if (!safeSessionGet(LANDING_URL_KEY)) {
+      safeSessionSet(LANDING_URL_KEY, window.location.href);
+    }
+    const searchParams = new URLSearchParams(window.location.search);
+    const existingRaw = safeSessionGet(LANDING_UTM_KEY);
+    const existing: Record<string, string> = existingRaw
+      ? (JSON.parse(existingRaw) as Record<string, string>)
+      : {};
+    let changed = false;
+    for (const key of UTM_KEYS) {
+      const val = searchParams.get(key);
+      if (val && existing[key] !== val) {
+        existing[key] = val;
+        changed = true;
+      }
+    }
+    if (changed) {
+      safeSessionSet(LANDING_UTM_KEY, JSON.stringify(existing));
+    }
   } catch {
-    return false;
+    // Ignore malformed JSON
+  }
+}
+
+/** Return the current URL enriched with captured landing UTMs if the user navigated before consenting. */
+export function getAttributedPageLocation(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const url = new URL(window.location.href);
+    const utmRaw = safeSessionGet(LANDING_UTM_KEY);
+    if (utmRaw) {
+      const utms = JSON.parse(utmRaw) as Record<string, string>;
+      for (const [k, v] of Object.entries(utms)) {
+        if (v && !url.searchParams.has(k)) {
+          url.searchParams.set(k, v);
+        }
+      }
+    }
+    return url.toString();
+  } catch {
+    return window.location.href;
   }
 }
 
@@ -121,13 +180,20 @@ export function captureAttributionParams(): void {
   if (typeof window === "undefined" || !hasMarketingConsent()) return;
   try {
     const searchParams = new URLSearchParams(window.location.search);
-    let existing: Record<string, string> = {};
-    const raw = sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
-    if (raw) {
-      existing = JSON.parse(raw) as Record<string, string>;
+    const raw = safeSessionGet(ATTRIBUTION_STORAGE_KEY);
+    const existing: Record<string, string> = raw
+      ? (JSON.parse(raw) as Record<string, string>)
+      : {};
+
+    const utmRaw = safeSessionGet(LANDING_UTM_KEY);
+    if (utmRaw) {
+      const utms = JSON.parse(utmRaw) as Record<string, string>;
+      for (const [k, v] of Object.entries(utms)) {
+        if (v && !existing[k]) existing[k] = v;
+      }
     }
 
-    let changed = false;
+    let changed = Object.keys(existing).length > 0;
     for (const key of ATTRIBUTION_KEYS) {
       const val = searchParams.get(key);
       if (val) {
@@ -137,7 +203,7 @@ export function captureAttributionParams(): void {
     }
 
     if (changed) {
-      sessionStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(existing));
+      safeSessionSet(ATTRIBUTION_STORAGE_KEY, JSON.stringify(existing));
     }
   } catch {
     // Ignore storage errors
@@ -147,11 +213,7 @@ export function captureAttributionParams(): void {
 /** Clear stored attribution parameters when consent is declined or withdrawn. */
 export function clearAttributionParams(): void {
   if (typeof window === "undefined") return;
-  try {
-    sessionStorage.removeItem(ATTRIBUTION_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  safeSessionRemove(ATTRIBUTION_STORAGE_KEY);
 }
 
 /**
@@ -165,7 +227,7 @@ export function appendAttributionToUrl(rawUrl: string): string {
 
   try {
     const url = new URL(rawUrl);
-    const storedRaw = sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
+    const storedRaw = safeSessionGet(ATTRIBUTION_STORAGE_KEY);
     if (storedRaw) {
       const stored = JSON.parse(storedRaw) as Record<string, string>;
       for (const [key, val] of Object.entries(stored)) {

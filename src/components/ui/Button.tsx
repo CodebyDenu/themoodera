@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import { motion, type HTMLMotionProps } from "framer-motion";
 
 export type ButtonVariant =
   | "primary"
@@ -19,7 +16,7 @@ interface BaseProps {
 }
 
 type ButtonAsButton = BaseProps &
-  Omit<HTMLMotionProps<"button">, keyof BaseProps> & {
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, keyof BaseProps> & {
     href?: undefined;
   };
 
@@ -45,7 +42,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const BASE_CLASSES =
-  "group inline-flex items-center justify-center gap-2 rounded-[2px] min-h-[48px] px-[30px] font-sans font-medium text-[13px] tracking-[0.06em] uppercase transition-colors duration-200 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vintage-cherry";
+  "group inline-flex items-center justify-center gap-2 rounded-[2px] min-h-[48px] px-[30px] font-sans font-medium text-[13px] tracking-[0.06em] uppercase transition-all duration-200 hover:-translate-y-px active:scale-[0.985] cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vintage-cherry";
 
 export function Button({
   variant = "primary",
@@ -72,28 +69,23 @@ export function Button({
   if ("href" in props && props.href !== undefined) {
     const { href, onClick, "aria-label": ariaLabel } = props;
     return (
-      <motion.div
-        className="inline-block"
-        whileHover={{ y: -1 }}
-        whileTap={{ scale: 0.985 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      <Link
+        href={href}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        className={classes}
       >
-        <Link href={href} onClick={onClick} aria-label={ariaLabel} className={classes}>
-          {content}
-        </Link>
-      </motion.div>
+        {content}
+      </Link>
     );
   }
 
   return (
-    <motion.button
-      whileHover={{ y: -1 }}
-      whileTap={{ scale: 0.985 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    <button
       className={classes}
-      {...(props as HTMLMotionProps<"button">)}
+      {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
     >
       {content}
-    </motion.button>
+    </button>
   );
 }

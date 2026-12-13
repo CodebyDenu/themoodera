@@ -50,6 +50,7 @@ export function CatalogBrowser({
         gaItems: products.map((p, idx) => ({
           item_id: p.variants[0]?.id || p.id,
           item_name: p.name,
+          item_variant: p.variants[0]?.name,
           item_category: p.collectionLabel,
           price: p.variants[0]?.unitPrice.value,
           quantity: 1,
@@ -148,8 +149,8 @@ export function CatalogBrowser({
 
       {/* Product Grid — 2 cols mobile, 3 tablet, 4 desktop */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14">
-        {sortedProducts.map((product) => (
-          <ProductCard key={product.id} product={product} />
+        {sortedProducts.map((product, idx) => (
+          <ProductCard key={product.id} product={product} priority={idx < 2} />
         ))}
       </div>
 

@@ -76,7 +76,7 @@ export function CartDrawer() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full sm:max-w-[440px] h-full bg-paper-ivory text-ink-black border-l border-hairline flex flex-col"
+            className="relative z-10 w-full sm:max-w-[440px] h-dvh bg-paper-ivory text-ink-black border-l border-hairline flex flex-col"
           >
             {/* Header */}
             <div className="px-6 py-5 border-b border-hairline flex items-center justify-between">
@@ -93,7 +93,7 @@ export function CartDrawer() {
                 type="button"
                 aria-label="Close shopping bag"
                 onClick={closeDrawer}
-                className="p-1.5 -mr-1.5 text-ink-black hover:text-vintage-cherry transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] -mr-2.5 flex items-center justify-center text-ink-black hover:text-vintage-cherry transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" strokeWidth={1.5} />
               </button>
@@ -122,10 +122,10 @@ export function CartDrawer() {
               ) : (
                 <div className="divide-y divide-hairline">
                   {items.map((item) => {
-                    const lineTotal = new Intl.NumberFormat("en-US", {
-                      style: "currency",
-                      currency: item.currency,
-                    }).format(item.unitPrice * item.quantity);
+                    const lineTotal = formatMoney(
+                      item.unitPrice * item.quantity,
+                      item.currency
+                    );
 
                     return (
                       <div

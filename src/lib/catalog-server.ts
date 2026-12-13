@@ -232,8 +232,10 @@ async function fetchCachedFourthwallProduct(slug: string): Promise<{
     };
   }
   try {
-    const fwProduct = await getProductBySlug(slug, "GBP");
-    const all = await getCollectionProducts("all", "GBP");
+    const [fwProduct, all] = await Promise.all([
+      getProductBySlug(slug, "GBP"),
+      getCollectionProducts("all", "GBP"),
+    ]);
     return {
       product: enrichLiveProduct(fwProduct),
       related: all.results

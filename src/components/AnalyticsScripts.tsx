@@ -6,10 +6,13 @@ import { usePathname } from "next/navigation";
 import { CONSENT_STORAGE_KEY } from "@/components/ConsentBanner";
 import {
   captureAttributionParams,
+  captureLandingUtms,
   clearAttributionParams,
   ensureGtagStub,
   flushPendingMetaEvents,
+  getAttributedPageLocation,
 } from "@/lib/analytics";
+import { safeLocalGet } from "@/lib/storage";
 
 function normalizeEnvId(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
@@ -38,10 +41,11 @@ export function AnalyticsScripts() {
 
   useEffect(() => {
     const gtag = ensureGtagStub();
+    captureLandingUtms();
 
     const applyConsentState = () => {
       try {
-        const granted = localStorage.getItem(CONSENT_STORAGE_KEY) === "granted";
+        const granted = safeLocalGet(CONSENT_STORAGE_KEY) === "granted";
 
         if (!window._tmeConsentDefaultSet) {
           gtag("consent", "default", {
@@ -109,7 +113,7 @@ export function AnalyticsScripts() {
       const gtag = ensureGtagStub();
       gtag("event", "page_view", {
         page_path: pathname,
-        page_location: window.location.href,
+        page_location: getAttributedPageLocation(),
         page_title: document.title,
       });
     }
@@ -155,21 +159,23 @@ export function AnalyticsScripts() {
       <Script id="google-tag-init" strategy="afterInteractive">
         {`
           window.dataLayer = window.dataLayer || [];
-          function gtag(){window.dataLayer.push(arguments);}
-          window.gtag = gtag;
+          function _tmeGtag(){window.dataLayer.push(arguments);}
+          if (typeof window.gtag !== 'function') {
+            window.gtag = _tmeGtag;
+          }
           if(!window._tmeGoogleTagConfigured){
             window._tmeGoogleTagConfigured = true;
-            gtag('js', new Date());
-            gtag('config', '${ga4Id}', {
+            window.gtag('js', new Date());
+            window.gtag('config', '${ga4Id}', {
               send_page_view: false,
               linker: { domains: ['themoodera.com', 'checkout.themoodera.com'] }
             });
-            gtag('config', '${DEFAULT_GOOGLE_ADS_ID}', {
+            window.gtag('config', '${DEFAULT_GOOGLE_ADS_ID}', {
               linker: { domains: ['themoodera.com', 'checkout.themoodera.com'] }
             });
-            gtag('event', 'page_view', {
+            window.gtag('event', 'page_view', {
               page_path: window.location.pathname,
-              page_location: window.location.href,
+              page_location: ${JSON.stringify(typeof window !== "undefined" ? getAttributedPageLocation() : "")} || window.location.href,
               page_title: document.title
             });
           }

@@ -102,14 +102,14 @@ export function HeroSlider() {
           {slide.layout === "fullbleed" ? (
             <motion.div
               key={slide.id}
-              initial={{ opacity: 0 }}
+              initial={activeIndex === 0 ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               className="relative min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] w-full flex items-end"
             >
               <motion.div
-                initial={{ scale: 1.04 }}
+                initial={activeIndex === 0 ? false : { scale: 1.04 }}
                 animate={{ scale: 1 }}
                 transition={{ duration: 6.5, ease: "easeOut" }}
                 className="absolute inset-0"
@@ -129,7 +129,7 @@ export function HeroSlider() {
               <div className="relative z-10 max-w-[1440px] mx-auto w-full px-5 sm:px-10 lg:px-14 pb-20 sm:pb-24 pt-24">
                 <div className="max-w-2xl">
                   <motion.p
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={activeIndex === 0 ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.08, duration: 0.4 }}
                     className="text-[11px] font-sans font-medium tracking-[0.14em] uppercase text-paper-ivory/85 mb-3"
@@ -138,7 +138,7 @@ export function HeroSlider() {
                   </motion.p>
 
                   <motion.h1
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={activeIndex === 0 ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.16, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                     className="font-serif text-[44px] sm:text-[60px] lg:text-[74px] leading-[0.98] tracking-[-0.015em] text-paper-ivory mb-4"
@@ -148,7 +148,7 @@ export function HeroSlider() {
                   </motion.h1>
 
                   <motion.p
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={activeIndex === 0 ? false : { opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.24, duration: 0.45 }}
                     className="font-sans text-[14px] sm:text-[15px] leading-relaxed text-paper-ivory/90 max-w-lg mb-8"
@@ -157,7 +157,7 @@ export function HeroSlider() {
                   </motion.p>
 
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={activeIndex === 0 ? false : { opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.32, duration: 0.45 }}
                   >
