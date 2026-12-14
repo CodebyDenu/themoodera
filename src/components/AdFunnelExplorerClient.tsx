@@ -259,17 +259,24 @@ export function AdFunnelExplorerClient() {
           </div>
         </section>
 
-        {/* Campaign & Keyword Breakdown */}
+        {/* Search Keyword & Campaign Breakdown */}
         <section>
-          <h2 className="font-serif text-2xl mb-4">
-            Campaigns &amp; Search Keywords
-          </h2>
+          <div className="flex items-baseline justify-between mb-4">
+            <h2 className="font-serif text-2xl">
+              Triggered Search Terms &amp; Campaigns
+            </h2>
+            <p className="text-[12px] text-ink-black/60">
+              From Google Ads <code className="font-mono">utm_term=&#123;keyword&#125;</code>
+            </p>
+          </div>
           <div className="border border-hairline overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
               <thead>
                 <tr className="border-b border-hairline bg-soft-grey/60 text-[11px] uppercase tracking-[0.08em] text-ink-black/70">
+                  <th className="py-3 px-4 font-medium">
+                    Triggered Search Term
+                  </th>
                   <th className="py-3 px-4 font-medium">Campaign</th>
-                  <th className="py-3 px-4 font-medium">Keyword (utm_term)</th>
                   <th className="py-3 px-4 font-medium text-right">Sessions</th>
                   <th className="py-3 px-4 font-medium text-right">
                     Product Views
@@ -292,7 +299,7 @@ export function AdFunnelExplorerClient() {
                       No paid ad sessions recorded yet for this filter. Test
                       with{" "}
                       <code className="font-mono text-[12px]">
-                        /shop?gclid=test123&amp;utm_campaign=uk-christmas
+                        /shop?gclid=test123&amp;utm_term=womens+christmas+sweatshirt
                       </code>
                       .
                     </td>
@@ -300,8 +307,12 @@ export function AdFunnelExplorerClient() {
                 ) : (
                   data.campaigns.map((c, idx) => (
                     <tr key={`${c.campaign}-${c.term}-${idx}`}>
-                      <td className="py-3 px-4 font-medium">{c.campaign}</td>
-                      <td className="py-3 px-4 text-ink-black/75">{c.term}</td>
+                      <td className="py-3 px-4 font-semibold text-vintage-cherry">
+                        {c.term === "—" ? "(no utm_term)" : c.term}
+                      </td>
+                      <td className="py-3 px-4 text-ink-black/75">
+                        {c.campaign}
+                      </td>
                       <td className="py-3 px-4 text-right tabular-nums">
                         {c.sessions}
                       </td>
@@ -358,14 +369,14 @@ export function AdFunnelExplorerClient() {
                           GCLID
                         </span>
                       )}
+                      {j.utmTerm && (
+                        <span className="px-2 py-0.5 bg-vintage-cherry text-paper-ivory text-[11px] font-medium">
+                          Triggered: &ldquo;{j.utmTerm.replace(/\+/g, " ")}&rdquo;
+                        </span>
+                      )}
                       {j.utmCampaign && (
                         <span className="text-ink-black/70">
                           Campaign: <strong>{j.utmCampaign}</strong>
-                        </span>
-                      )}
-                      {j.utmTerm && (
-                        <span className="text-ink-black/70">
-                          Keyword: <strong>{j.utmTerm}</strong>
                         </span>
                       )}
                     </div>

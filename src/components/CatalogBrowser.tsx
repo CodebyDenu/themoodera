@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { COLLECTIONS, type StoreProduct } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
+import {
+  getActiveSearchTerm,
+  sanitizeSearchTerm,
+} from "@/components/ShopPersonalizationNotice";
 import { hasMarketingConsent, trackEvent } from "@/lib/analytics";
 
 type SortOption = "featured" | "price-asc" | "price-desc";
@@ -27,13 +31,83 @@ interface CatalogBrowserProps {
   isLive: boolean;
 }
 
+function getKeywordPriorityOrder(rawTerm: string): string[] {
+  const lower = sanitizeSearchTerm(rawTerm).toLowerCase();
+  if (!lower) return FEATURED_ORDER;
+
+  if (lower.includes("pigs in blankets") || lower.includes("pigs")) {
+    return [
+      "pigs-in-blankets-ugly-christmas-sweatshirt",
+      "dont-worry-pigs-in-blankets-novelty-christmas-sweatshirt",
+      ...FEATURED_ORDER,
+    ];
+  }
+  if (lower.includes("dachshund") || lower.includes("sausage")) {
+    return ["little-festive-sausage-christmas-crewneck", ...FEATURED_ORDER];
+  }
+  if (lower.includes("red")) {
+    return [
+      "little-festive-sausage-christmas-crewneck",
+      "pigs-in-blankets-ugly-christmas-sweatshirt",
+      "dont-worry-pigs-in-blankets-novelty-christmas-sweatshirt",
+      ...FEATURED_ORDER,
+    ];
+  }
+  if (
+    lower.includes("expensive") ||
+    lower.includes("luxury") ||
+    lower.includes("premium")
+  ) {
+    return [
+      "the-cookie-club-embroidered-cord-sweatshirt",
+      "little-evergreen-garment-dyed-crewneck",
+      ...FEATURED_ORDER,
+    ];
+  }
+  if (lower.includes("couple") || lower.includes("matching")) {
+    return [
+      "you-snacks-christmas-crewneck-sweatshirt",
+      "out-of-office-christmas-long-sleeve-tee",
+      "pigs-in-blankets-ugly-christmas-sweatshirt",
+      ...FEATURED_ORDER,
+    ];
+  }
+  if (lower.includes("cute")) {
+    return [
+      "santas-little-troublemakers-christmas-crewneck",
+      "the-cookie-club-embroidered-cord-sweatshirt",
+      "little-festive-sausage-christmas-crewneck",
+      "little-evergreen-garment-dyed-crewneck",
+      ...FEATURED_ORDER,
+    ];
+  }
+  if (lower.includes("women") || lower.includes("ladies")) {
+    return [
+      "the-cookie-club-embroidered-cord-sweatshirt",
+      "little-festive-sausage-christmas-crewneck",
+      "pigs-in-blankets-ugly-christmas-sweatshirt",
+      "you-snacks-christmas-crewneck-sweatshirt",
+      ...FEATURED_ORDER,
+    ];
+  }
+  return FEATURED_ORDER;
+}
+
 export function CatalogBrowser({
   products,
   activeCollectionSlug,
   isLive,
 }: CatalogBrowserProps) {
   const [sortBy, setSortBy] = useState<SortOption>("featured");
+  const [searchTerm, setSearchTerm] = useState("");
   const trackedListKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const term = getActiveSearchTerm();
+    if (term) {
+      queueMicrotask(() => setSearchTerm(term));
+    }
+  }, []);
 
   useEffect(() => {
     const listId = activeCollectionSlug || "all";
@@ -82,14 +156,15 @@ export function CatalogBrowser({
           (a.variants[0]?.unitPrice.value ?? 0)
       );
     } else {
+      const order = getKeywordPriorityOrder(searchTerm);
       copy.sort((a, b) => {
-        const ia = FEATURED_ORDER.indexOf(a.slug);
-        const ib = FEATURED_ORDER.indexOf(b.slug);
+        const ia = order.indexOf(a.slug);
+        const ib = order.indexOf(b.slug);
         return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
       });
     }
     return copy;
-  }, [products, sortBy]);
+  }, [products, searchTerm, sortBy]);
 
   return (
     <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 pb-20">

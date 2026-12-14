@@ -13,19 +13,56 @@ interface PersonalizedCopy {
 
 const LANDING_UTM_KEY = "tme_landing_utms";
 
-function sanitizeTerm(raw: string): string {
+export function sanitizeSearchTerm(raw: string): string {
   return raw
     .replace(/[+_]+/g, " ")
     .replace(/[^a-zA-Z0-9 '&-]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 48);
+    .slice(0, 64);
+}
+
+export function getActiveSearchTerm(): string {
+  if (typeof window === "undefined") return "";
+  const params = new URLSearchParams(window.location.search);
+  const urlTerm = params.get("utm_term") || params.get("kw") || params.get("q");
+  if (urlTerm) {
+    try {
+      const raw = safeSessionGet(LANDING_UTM_KEY);
+      const existing = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+      existing.utm_term = urlTerm;
+      safeSessionSet(LANDING_UTM_KEY, JSON.stringify(existing));
+    } catch {
+      // ignore
+    }
+    return urlTerm;
+  }
+  try {
+    const raw = safeSessionGet(LANDING_UTM_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, string>;
+      return parsed.utm_term || "";
+    }
+  } catch {
+    // ignore
+  }
+  return "";
 }
 
 function resolvePersonalizedCopy(rawTerm: string): PersonalizedCopy | null {
-  const cleaned = sanitizeTerm(rawTerm);
+  const cleaned = sanitizeSearchTerm(rawTerm);
   if (!cleaned) return null;
   const lower = cleaned.toLowerCase();
+
+  if (lower.includes("pigs in blankets") || lower.includes("pigs")) {
+    return {
+      eyebrow: "HERE FOR THE PIGS IN BLANKETS",
+      message:
+        "Searching for a Pigs in Blankets Christmas jumper? We placed both our all-over and black novelty fleece editions right at the top — priced in GBP.",
+      ctaHref: "/products/pigs-in-blankets-ugly-christmas-sweatshirt",
+      ctaLabel: "Shop Pigs in Blankets",
+    };
+  }
 
   if (lower.includes("dachshund") || lower.includes("sausage")) {
     return {
@@ -37,13 +74,73 @@ function resolvePersonalizedCopy(rawTerm: string): PersonalizedCopy | null {
     };
   }
 
-  if (lower.includes("pigs in blankets") || lower.includes("pigs")) {
+  if (
+    lower.includes("couple") ||
+    lower.includes("couples") ||
+    lower.includes("matching")
+  ) {
     return {
-      eyebrow: "HERE FOR THE PIGS IN BLANKETS",
+      eyebrow: "COUPLES CHRISTMAS SWEATSHIRTS",
       message:
-        "Searching for a Pigs in Blankets Christmas jumper? Shop our two playful printed fleece editions in GBP — soft, breathable, and made to order.",
-      ctaHref: "/products/pigs-in-blankets-ugly-christmas-sweatshirt",
-      ctaLabel: "Shop Pigs in Blankets",
+        "Shopping for matching or complementary couples Christmas sweatshirts? Start with You & Snacks, Out of Office, and our Pigs in Blankets duo — unisex fits for both of you.",
+      ctaHref: "/#better-together",
+      ctaLabel: "See Couples Picks",
+    };
+  }
+
+  if (lower.includes("women") || lower.includes("ladies")) {
+    return {
+      eyebrow: "WOMEN'S CHRISTMAS SWEATSHIRTS · UK",
+      message:
+        "Relaxed unisex Christmas sweatshirts & embroidered cord crewnecks styled for women — soft brushed fleece in GBP, easy to wear fitted or oversized.",
+      ctaHref: "/size-guide",
+      ctaLabel: "View Size Guide",
+    };
+  }
+
+  if (
+    lower.includes("mens") ||
+    lower.includes("men's") ||
+    lower.includes("guys")
+  ) {
+    return {
+      eyebrow: "MEN'S CHRISTMAS SWEATSHIRTS · UK",
+      message:
+        "Relaxed unisex Christmas crewnecks & tees tailored for men — comfortable 8.0–9.5 oz cotton-blend fleece instead of heavy, scratchy wool jumpers.",
+      ctaHref: "/size-guide",
+      ctaLabel: "View Size Guide",
+    };
+  }
+
+  if (lower.includes("red")) {
+    return {
+      eyebrow: "RED CHRISTMAS JUMPERS & SWEATSHIRTS",
+      message:
+        "Looking for red festive sweatshirts? We moved our crimson Little Festive Sausage and Pigs in Blankets editions to the front of the line.",
+      ctaHref: "/products/little-festive-sausage-christmas-crewneck",
+      ctaLabel: "View Red Crewneck",
+    };
+  }
+
+  if (
+    lower.includes("expensive") ||
+    lower.includes("luxury") ||
+    lower.includes("premium")
+  ) {
+    return {
+      eyebrow: "BOUTIQUE EMBROIDERED & HEAVYWEIGHT EDIT",
+      message:
+        "Discover our elevated winter pieces — genuine raised embroidery on textured cotton cord (The Cookie Club) and 9.5 oz garment-dyed fleece (Little Evergreen).",
+      ctaHref: "/products/the-cookie-club-embroidered-cord-sweatshirt",
+      ctaLabel: "View The Cookie Club",
+    };
+  }
+
+  if (lower.includes("cute")) {
+    return {
+      eyebrow: "CUTE CHRISTMAS SWEATSHIRTS · UK",
+      message:
+        "Playful festive pups, dachshunds, gingerbread embroidery, and cosy winter illustrations — printed on soft fleece for effortless gifting.",
     };
   }
 
@@ -54,9 +151,9 @@ function resolvePersonalizedCopy(rawTerm: string): PersonalizedCopy | null {
     lower.includes("chaos")
   ) {
     return {
-      eyebrow: "PLAYFUL & NOVELTY FESTIVE EDIT",
+      eyebrow: "FUNNY & NOVELTY CHRISTMAS JUMPERS",
       message:
-        "Looking for funny Christmas jumpers? Browse our playful unisex fleece sweatshirts — zero scratchy wool, priced in GBP, and made to order.",
+        "Looking for funny Christmas jumpers? Browse our playful unisex fleece sweatshirts — zero itchy wool, priced in GBP, and made to order.",
       ctaHref: "/funny-christmas-jumpers",
       ctaLabel: "See Funny Edit",
     };
@@ -79,14 +176,16 @@ function resolvePersonalizedCopy(rawTerm: string): PersonalizedCopy | null {
 
   if (
     lower.includes("christmas") ||
+    lower.includes("xmas") ||
     lower.includes("jumper") ||
     lower.includes("sweater") ||
-    lower.includes("sweatshirt")
+    lower.includes("sweatshirt") ||
+    lower.includes("sweat shirt")
   ) {
     return {
-      eyebrow: "CHRISTMAS JUMPERS & SWEATSHIRTS · UK",
+      eyebrow: "CHRISTMAS SWEATSHIRTS & JUMPERS · UK",
       message:
-        "Exploring Christmas jumpers? Our unisex printed fleece sweatshirts are a softer, breathable everyday alternative — priced in GBP.",
+        "Exploring Christmas sweatshirts? Our unisex printed fleece crewnecks are a softer, breathable everyday alternative to heavy knitted jumpers — priced in GBP.",
     };
   }
 
@@ -100,32 +199,7 @@ export function ShopPersonalizationNotice() {
   const [copy, setCopy] = useState<PersonalizedCopy | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlTerm =
-      params.get("utm_term") || params.get("kw") || params.get("q");
-
-    let term = urlTerm || "";
-    if (term) {
-      try {
-        const raw = safeSessionGet(LANDING_UTM_KEY);
-        const existing = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-        existing.utm_term = term;
-        safeSessionSet(LANDING_UTM_KEY, JSON.stringify(existing));
-      } catch {
-        // ignore
-      }
-    } else {
-      try {
-        const raw = safeSessionGet(LANDING_UTM_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Record<string, string>;
-          term = parsed.utm_term || "";
-        }
-      } catch {
-        // ignore
-      }
-    }
-
+    const term = getActiveSearchTerm();
     if (term) {
       const resolved = resolvePersonalizedCopy(term);
       if (resolved) {
