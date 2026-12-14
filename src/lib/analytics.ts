@@ -115,7 +115,9 @@ export function captureLandingUtms(): void {
       : {};
     let changed = false;
     for (const key of UTM_KEYS) {
-      const val = searchParams.get(key);
+      const val =
+        searchParams.get(key) ||
+        (key === "utm_term" ? searchParams.get("kw") : null);
       if (val && existing[key] !== val) {
         existing[key] = val;
         changed = true;

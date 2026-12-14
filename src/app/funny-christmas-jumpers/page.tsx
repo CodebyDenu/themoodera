@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
+import { ShopPersonalizationNotice } from "@/components/ShopPersonalizationNotice";
 import { ShopTrustBand } from "@/components/ShopTrustBand";
 import { fetchAllProducts } from "@/lib/catalog-server";
 import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
@@ -98,6 +99,7 @@ export default async function FunnyChristmasJumpersPage() {
           </div>
         </section>
 
+        <ShopPersonalizationNotice />
         <CatalogBrowser products={displayProducts} isLive={isLive} />
         <ShopTrustBand />
       </main>
