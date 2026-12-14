@@ -51,6 +51,21 @@ const PROFILES: ProductReviewProfile[] = [
     ],
   },
   {
+    slug: "christmas-chaos-club-novelty-christmas-sweatshirt",
+    shortTitle: "Christmas Chaos Club",
+    targetCount: 44,
+    colors: ["Red", "Sand", "Black"],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    snippets: [
+      "Christmas Chaos Club sums up our whole family in December—super soft fleece and crisp print.",
+      "Way comfier than a scratchy knitted jumper, and looks great styled with jeans.",
+      "Ordered matching ones for me and my sister—relaxed unisex fit is spot on.",
+      "Print held up cleanly after washing cold inside out. Zero cracking or fading.",
+      "Got so many laughs at our work Christmas jumper day.",
+      "Arrived neatly packed and feels substantial without being stiff.",
+    ],
+  },
+  {
     slug: "little-festive-sausage-christmas-crewneck",
     shortTitle: "Little Festive Sausage",
     targetCount: 63,

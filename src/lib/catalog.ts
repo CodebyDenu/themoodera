@@ -224,6 +224,49 @@ export const FIXTURE_PRODUCTS: StoreProduct[] = [
     isFixture: true,
   },
   {
+    id: "prod-christmas-chaos-club",
+    name: "Christmas Chaos Club — Novelty Christmas Sweatshirt",
+    slug: "christmas-chaos-club-novelty-christmas-sweatshirt",
+    collectionSlugs: ["the-christmas-era"],
+    collectionLabel: "The Christmas Era",
+    shortIntro:
+      "For the ones who bring the festive energy — soft brushed unisex fleece with our Christmas Chaos Club illustration.",
+    artworkType: "Printed Artwork",
+    materialSummary: "Soft brushed cotton-blend fleece",
+    description:
+      "Featuring our original Christmas Chaos Club printed artwork on a relaxed unisex crewneck sweatshirt. Made to order for holiday parties and cosy winter days.",
+    detailsBullets: [
+      "Crisp printed novelty Christmas artwork",
+      "Soft brushed unisex fleece interior",
+      "Relaxed fit for men & women",
+      "Made to order — zero overproduction",
+    ],
+    fabricAndCare: [
+      "Soft cotton-blend fleece.",
+      "Machine wash cold inside out with mild detergent. Tumble dry low.",
+    ],
+    sizeAndFit: [
+      "Classic unisex relaxed fit — true to size.",
+      "Size up one size for an oversized novelty jumper feel.",
+    ],
+    images: [
+      {
+        id: "ccc-1",
+        url: "/slider/Cosy Christmas Market Couple.png",
+        width: 1400,
+        height: 1000,
+        alt: "Christmas Chaos Club — Novelty Christmas Sweatshirt",
+      },
+    ],
+    variants: buildFixtureVariants(
+      "ccc",
+      39.99,
+      [{ name: "Red", swatch: "#941F35", imageUrl: "/slider/Cosy Christmas Market Couple.png" }],
+      []
+    ),
+    isFixture: true,
+  },
+  {
     id: "prod-santas-little-troublemakers",
     name: "Santa's Little Troublemakers — Christmas Crewneck",
     slug: "santas-little-troublemakers-christmas-crewneck",

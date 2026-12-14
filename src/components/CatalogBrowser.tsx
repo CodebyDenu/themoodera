@@ -12,6 +12,7 @@ const FEATURED_ORDER = [
   "little-festive-sausage-christmas-crewneck",
   "pigs-in-blankets-ugly-christmas-sweatshirt",
   "dont-worry-pigs-in-blankets-novelty-christmas-sweatshirt",
+  "christmas-chaos-club-novelty-christmas-sweatshirt",
   "you-snacks-christmas-crewneck-sweatshirt",
   "little-evergreen-garment-dyed-crewneck",
   "the-cookie-club-embroidered-cord-sweatshirt",
