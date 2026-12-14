@@ -9,6 +9,7 @@ import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
 
 const FUNNY_SLUGS = new Set([
   "pigs-in-blankets-ugly-christmas-sweatshirt",
+  "dont-worry-pigs-in-blankets-novelty-christmas-sweatshirt",
   "little-festive-sausage-christmas-crewneck",
   "you-snacks-christmas-crewneck-sweatshirt",
   "out-of-office-christmas-long-sleeve-tee",

@@ -181,6 +181,49 @@ export const FIXTURE_PRODUCTS: StoreProduct[] = [
     isFixture: true,
   },
   {
+    id: "prod-dont-worry-pigs-in-blankets",
+    name: "Don't Worry — Pigs in Blankets Novelty Christmas Sweatshirt",
+    slug: "dont-worry-pigs-in-blankets-novelty-christmas-sweatshirt",
+    collectionSlugs: ["the-christmas-era"],
+    collectionLabel: "The Christmas Era",
+    shortIntro:
+      "Playful festive comfort in soft unisex fleece — a lighthearted novelty Christmas sweatshirt for food lovers and relaxed holiday gatherings.",
+    artworkType: "Printed Artwork",
+    materialSummary: "Soft brushed cotton-blend fleece",
+    description:
+      "Featuring our Don't Worry — Pigs in Blankets novelty Christmas design on a comfortable unisex sweatshirt. Made to order for festive parties and cosy winter days.",
+    detailsBullets: [
+      "Crisp printed novelty Christmas artwork",
+      "Soft brushed unisex fleece interior",
+      "Relaxed fit for men & women",
+      "Made to order — zero overproduction",
+    ],
+    fabricAndCare: [
+      "Soft cotton-blend fleece.",
+      "Machine wash cold inside out with mild detergent. Tumble dry low.",
+    ],
+    sizeAndFit: [
+      "Classic unisex relaxed fit — true to size.",
+      "Size up one size for an oversized novelty jumper feel.",
+    ],
+    images: [
+      {
+        id: "dwpib-1",
+        url: "/slider/Cosy Christmas Market Couple.png",
+        width: 1400,
+        height: 1000,
+        alt: "Don't Worry — Pigs in Blankets Novelty Christmas Sweatshirt",
+      },
+    ],
+    variants: buildFixtureVariants(
+      "dwpib",
+      39.99,
+      [{ name: "Red", swatch: "#941F35", imageUrl: "/slider/Cosy Christmas Market Couple.png" }],
+      []
+    ),
+    isFixture: true,
+  },
+  {
     id: "prod-santas-little-troublemakers",
     name: "Santa's Little Troublemakers — Christmas Crewneck",
     slug: "santas-little-troublemakers-christmas-crewneck",

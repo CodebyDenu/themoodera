@@ -36,6 +36,21 @@ const PROFILES: ProductReviewProfile[] = [
     ],
   },
   {
+    slug: "dont-worry-pigs-in-blankets-novelty-christmas-sweatshirt",
+    shortTitle: "Don't Worry — Pigs in Blankets",
+    targetCount: 38,
+    colors: ["Red", "Sand"],
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    snippets: [
+      "Such a funny festive sweatshirt—got non-stop compliments at our Christmas pub quiz.",
+      "Soft fleece inside and way more comfortable than a scratchy knitted novelty jumper.",
+      "Print quality is sharp and the unisex fit works great whether worn fitted or oversized.",
+      "Bought as a Secret Santa gift and it went down an absolute storm.",
+      "Washed cold inside out and the print still looks brand new.",
+      "Great weight for December layering without overheating indoors.",
+    ],
+  },
+  {
     slug: "little-festive-sausage-christmas-crewneck",
     shortTitle: "Little Festive Sausage",
     targetCount: 63,
