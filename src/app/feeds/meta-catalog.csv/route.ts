@@ -5,6 +5,7 @@ import { isSupportedCurrency, type SupportedCurrency } from "@/lib/currency";
 import {
   decodeHtmlEntities,
   getCollectionProducts,
+  getProductBySlug,
   hasStorefrontToken,
   type FourthwallProduct,
   type FourthwallVariant,
@@ -141,7 +142,23 @@ export async function GET(request: Request) {
   if (hasStorefrontToken()) {
     try {
       const data = await getCollectionProducts("all", currency);
-      rawProducts = data.results;
+      const liveSlugs = new Set(data.results.map((p) => p.slug));
+      const missingSlugs = FIXTURE_PRODUCTS.map((f) => f.slug).filter(
+        (slug) => !liveSlugs.has(slug)
+      );
+      let extra: FourthwallProduct[] = [];
+      if (missingSlugs.length > 0) {
+        const fetched = await Promise.allSettled(
+          missingSlugs.map((slug) => getProductBySlug(slug, currency))
+        );
+        extra = fetched
+          .filter(
+            (r): r is PromiseFulfilledResult<FourthwallProduct> =>
+              r.status === "fulfilled" && Boolean(r.value?.slug)
+          )
+          .map((r) => r.value);
+      }
+      rawProducts = [...data.results, ...extra];
     } catch {
       rawProducts = FIXTURE_PRODUCTS;
     }

@@ -7,6 +7,7 @@ import {
   getProductBySlug,
   hasStorefrontToken,
   type FourthwallImage,
+  type FourthwallProduct,
 } from "./fourthwall";
 import {
   COLLECTIONS,
@@ -172,8 +173,24 @@ async function fetchCachedFourthwallAll(): Promise<{
   }
   try {
     const data = await getCollectionProducts("all", "GBP");
+    const liveSlugs = new Set(data.results.map((p) => p.slug));
+    const missingSlugs = FIXTURE_PRODUCTS.map((f) => f.slug).filter(
+      (slug) => !liveSlugs.has(slug)
+    );
+    let extraProducts: FourthwallProduct[] = [];
+    if (missingSlugs.length > 0) {
+      const fetched = await Promise.allSettled(
+        missingSlugs.map((slug) => getProductBySlug(slug, "GBP"))
+      );
+      extraProducts = fetched
+        .filter(
+          (r): r is PromiseFulfilledResult<FourthwallProduct> =>
+            r.status === "fulfilled" && Boolean(r.value?.slug)
+        )
+        .map((r) => r.value);
+    }
     return {
-      products: data.results.map(enrichLiveProduct),
+      products: [...data.results, ...extraProducts].map(enrichLiveProduct),
       isLive: true,
     };
   } catch {
