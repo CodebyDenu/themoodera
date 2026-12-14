@@ -9,8 +9,13 @@ import {
   ChevronDown,
   Minus,
   Plus,
+  RotateCcw,
   Ruler,
+  ShieldCheck,
+  Sparkles,
   Star,
+  Truck,
+  Users,
   X,
   ZoomIn,
 } from "lucide-react";
@@ -330,14 +335,49 @@ export function ProductDetailClient({
           </Link>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-          {/* LEFT: Gallery */}
-          <div className="lg:col-span-7">
-            {/* Desktop: Vertical Thumbnails + Large Main Image */}
-            <div className="hidden sm:grid sm:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* LEFT: Primary Hero & Vertical Thumbnails */}
+          <div className="lg:col-span-5">
+            {/* Desktop: Large Main Image + Compact Thumbnail Strip */}
+            <div className="hidden sm:block space-y-3">
+              <div className="relative aspect-[4/5] w-full overflow-hidden bg-soft-grey group">
+                {activeImage && (
+                  <Image
+                    src={activeImage.url}
+                    alt={activeImage.alt || product.name}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    className={
+                      activeImage.url.includes("01-hero") ||
+                      activeImage.url.includes("bg-removed") ||
+                      activeImage.url.includes("imgproxy.fourthwall.dev")
+                        ? "object-contain p-5"
+                        : "object-cover object-top"
+                    }
+                  />
+                )}
+                <div className="pointer-events-none absolute top-4 left-4 text-paper-ivory drop-shadow-sm">
+                  <p className="font-serif text-[13px] tracking-[0.14em] uppercase leading-none">
+                    THE MOOD ERA
+                  </p>
+                  <p className="font-serif italic text-[11px] opacity-90">
+                    Wear Your Era.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(true)}
+                  aria-label="Zoom product image"
+                  className="absolute bottom-4 right-4 w-10 h-10 flex items-center justify-center bg-paper-ivory/90 border border-hairline text-ink-black opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
+                >
+                  <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+
               {galleryImages.length > 1 && (
-                <div className="sm:col-span-2 flex flex-col gap-3">
-                  {galleryImages.map((img, idx) => {
+                <div className="grid grid-cols-5 gap-2.5">
+                  {galleryImages.slice(0, 5).map((img, idx) => {
                     const active = idx === safeImageIdx;
                     return (
                       <button
@@ -355,11 +395,13 @@ export function ProductDetailClient({
                           src={img.url}
                           alt={img.alt || product.name}
                           fill
-                          sizes="120px"
+                          sizes="100px"
                           className={
-                            product.isFixture
-                              ? "object-cover"
-                              : "object-contain p-1.5"
+                            img.url.includes("01-hero") ||
+                            img.url.includes("bg-removed") ||
+                            img.url.includes("imgproxy.fourthwall.dev")
+                              ? "object-contain p-1"
+                              : "object-cover object-top"
                           }
                         />
                       </button>
@@ -367,37 +409,6 @@ export function ProductDetailClient({
                   })}
                 </div>
               )}
-
-              <div
-                className={`${
-                  galleryImages.length > 1 ? "sm:col-span-10" : "sm:col-span-12"
-                }`}
-              >
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-soft-grey group">
-                  {activeImage && (
-                    <Image
-                      src={activeImage.url}
-                      alt={activeImage.alt || product.name}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 55vw"
-                      className={
-                        product.isFixture
-                          ? "object-cover object-center"
-                          : "object-contain p-6"
-                      }
-                    />
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setZoomOpen(true)}
-                    aria-label="Zoom product image"
-                    className="absolute bottom-4 right-4 w-10 h-10 flex items-center justify-center bg-paper-ivory/90 border border-hairline text-ink-black opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
-                  >
-                    <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
-                  </button>
-                </div>
-              </div>
             </div>
 
             {/* Mobile: Swipeable Horizontal Gallery */}
@@ -447,11 +458,16 @@ export function ProductDetailClient({
             </div>
           </div>
 
-          {/* RIGHT: Sticky Product Information & Purchase Controls */}
+          {/* CENTER: Sticky Product Information & Purchase Controls */}
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <p className="text-[11px] font-sans font-medium tracking-[0.14em] uppercase text-vintage-cherry mb-2">
-              {product.collectionLabel}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="inline-block bg-vintage-cherry text-paper-ivory px-2 py-0.5 text-[10px] font-sans font-medium tracking-[0.1em] uppercase">
+                {product.collectionLabel}
+              </span>
+              <span className="inline-block border border-hairline px-2 py-0.5 text-[10px] font-sans font-medium tracking-[0.1em] uppercase text-ink-black/70">
+                Unisex · Men &amp; Women
+              </span>
+            </div>
 
             <h1 className="font-serif text-[32px] sm:text-[38px] leading-[1.08] tracking-[-0.01em] text-ink-black">
               {product.name}
@@ -657,10 +673,21 @@ export function ProductDetailClient({
                 </p>
               )}
 
-              <p className="text-[12px] font-sans text-ink-black/60 leading-relaxed">
-                Made to order · Dispatches in 2–5 business days · Checkout
-                processed securely via Fourthwall.
-              </p>
+              {/* 3-Item Minimal Trust Strip */}
+              <div className="pt-2 grid grid-cols-3 gap-3 border-t border-hairline text-[11px] font-sans text-ink-black/75">
+                <div className="flex items-center gap-2 pt-2">
+                  <Truck className="w-4 h-4 shrink-0 text-vintage-cherry" strokeWidth={1.5} />
+                  <span className="leading-tight">2–5 Day Made to Order</span>
+                </div>
+                <div className="flex items-center gap-2 pt-2">
+                  <RotateCcw className="w-4 h-4 shrink-0 text-vintage-cherry" strokeWidth={1.5} />
+                  <span className="leading-tight">Quality Guarantee</span>
+                </div>
+                <div className="flex items-center gap-2 pt-2">
+                  <ShieldCheck className="w-4 h-4 shrink-0 text-vintage-cherry" strokeWidth={1.5} />
+                  <span className="leading-tight">Secure Checkout</span>
+                </div>
+              </div>
             </div>
 
             {/* Tasteful Expandable Accordions */}
@@ -707,7 +734,135 @@ export function ProductDetailClient({
               })}
             </div>
           </div>
+          {/* RIGHT: Desktop Editorial Detail Rail (3 Stacked Highlights) */}
+          {galleryImages.length > 1 && (
+            <aside
+              aria-label="Garment detail highlights"
+              className="hidden lg:flex lg:col-span-2 flex-col gap-3"
+            >
+              {[
+                {
+                  img: galleryImages[1] ?? galleryImages[0],
+                  idx: 1,
+                  label: product.materialSummary,
+                },
+                {
+                  img: galleryImages[2] ?? galleryImages[0],
+                  idx: Math.min(2, galleryImages.length - 1),
+                  label: product.artworkType,
+                },
+                {
+                  img: galleryImages[3] ?? galleryImages[0],
+                  idx: Math.min(3, galleryImages.length - 1),
+                  label: "Relaxed Unisex Fit",
+                },
+              ].map((tile, tIdx) => (
+                <button
+                  key={`${tile.label}-${tIdx}`}
+                  type="button"
+                  onClick={() => setActiveImageIdx(tile.idx)}
+                  className="group relative aspect-[4/5] w-full overflow-hidden bg-soft-grey text-left cursor-pointer"
+                >
+                  <Image
+                    src={tile.img.url}
+                    alt={`${product.name} — ${tile.label}`}
+                    fill
+                    sizes="220px"
+                    className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-black/80 via-ink-black/35 to-transparent p-3 pt-8">
+                    <p className="font-sans text-[11px] font-medium tracking-[0.04em] text-paper-ivory leading-snug">
+                      {tile.label}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </aside>
+          )}
         </div>
+
+        {/* Below-the-Fold Editorial Views & Craftsmanship Strip */}
+        {galleryImages.length > 1 && (
+          <section
+            aria-label="Garment views and craftsmanship"
+            className="mt-14 pt-10 border-t border-hairline grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+          >
+            <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {galleryImages.slice(0, 4).map((img, idx) => {
+                const labels = [
+                  "Primary View",
+                  "Alternate View",
+                  "Lifestyle Look",
+                  "Detail & Flatlay",
+                ];
+                return (
+                  <button
+                    key={img.id || idx}
+                    type="button"
+                    onClick={() => {
+                      setActiveImageIdx(idx);
+                      setZoomOpen(true);
+                    }}
+                    className="group flex flex-col text-left cursor-pointer"
+                  >
+                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-soft-grey mb-2">
+                      <Image
+                        src={img.url}
+                        alt={img.alt || `${product.name} view ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 640px) 50vw, 20vw"
+                        className={
+                          img.url.includes("01-hero") ||
+                          img.url.includes("bg-removed") ||
+                          img.url.includes("imgproxy.fourthwall.dev")
+                            ? "object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                            : "object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                        }
+                      />
+                    </div>
+                    <span className="font-sans text-[11px] tracking-[0.06em] uppercase text-ink-black/65 group-hover:text-vintage-cherry transition-colors">
+                      {labels[idx] ?? `View ${idx + 1}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="lg:col-span-4 border border-hairline bg-soft-grey/40 p-6 flex flex-col justify-center gap-6">
+              <div className="flex items-start gap-3.5">
+                <Users
+                  className="w-5 h-5 shrink-0 text-vintage-cherry mt-0.5"
+                  strokeWidth={1.5}
+                />
+                <div>
+                  <p className="font-serif text-xl text-ink-black leading-snug">
+                    Unisex Fit
+                  </p>
+                  <p className="font-sans text-[12px] leading-relaxed text-ink-black/70 mt-0.5">
+                    Relaxed, comfortable proportions designed for both men and
+                    women—easy to style or gift.
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-hairline pt-6 flex items-start gap-3.5">
+                <Sparkles
+                  className="w-5 h-5 shrink-0 text-vintage-cherry mt-0.5"
+                  strokeWidth={1.5}
+                />
+                <div>
+                  <p className="font-serif text-xl text-ink-black leading-snug">
+                    Made on Demand
+                  </p>
+                  <p className="font-sans text-[12px] leading-relaxed text-ink-black/70 mt-0.5">
+                    {product.materialSummary}. Crafted individually to order so
+                    there is zero deadstock or overproduction.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Product Reviews Section */}
         <ProductReviews
