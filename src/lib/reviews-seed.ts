@@ -21,6 +21,21 @@ interface ProductReviewProfile {
 
 const PROFILES: ProductReviewProfile[] = [
   {
+    slug: "pigs-in-blankets-ugly-christmas-sweatshirt",
+    shortTitle: "Pigs in Blankets",
+    targetCount: 46,
+    colors: ["Multi"],
+    sizes: ["XS", "S", "M", "L", "XL", "2XL"],
+    snippets: [
+      "The all-over print is so crisp and vibrant—easily the funniest Christmas sweatshirt at our office party.",
+      "Soft brushed interior without any of the itchiness of a knitted jumper. True to unisex sizing.",
+      "Bought matching ones for me and my partner for Christmas dinner—everyone loved the 'Festive. Full. Unbothered.' back print.",
+      "Lighter and cosier than a heavy wool jumper, and the print stretches cleanly with the fabric.",
+      "Washed cold twice already and zero fading on the red and green pattern.",
+      "Great gift for anyone obsessed with pigs in blankets and dachshunds.",
+    ],
+  },
+  {
     slug: "little-festive-sausage-christmas-crewneck",
     shortTitle: "Little Festive Sausage",
     targetCount: 63,

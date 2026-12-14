@@ -8,6 +8,7 @@ import { fetchAllProducts } from "@/lib/catalog-server";
 import { buildBreadcrumbJsonLd, buildCollectionJsonLd } from "@/lib/seo";
 
 const FUNNY_SLUGS = new Set([
+  "pigs-in-blankets-ugly-christmas-sweatshirt",
   "little-festive-sausage-christmas-crewneck",
   "you-snacks-christmas-crewneck-sweatshirt",
   "out-of-office-christmas-long-sleeve-tee",

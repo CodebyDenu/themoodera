@@ -10,6 +10,7 @@ type SortOption = "featured" | "price-asc" | "price-desc";
 
 const FEATURED_ORDER = [
   "little-festive-sausage-christmas-crewneck",
+  "pigs-in-blankets-ugly-christmas-sweatshirt",
   "you-snacks-christmas-crewneck-sweatshirt",
   "little-evergreen-garment-dyed-crewneck",
   "the-cookie-club-embroidered-cord-sweatshirt",

@@ -138,6 +138,49 @@ export const FIXTURE_PRODUCTS: StoreProduct[] = [
     isFixture: true,
   },
   {
+    id: "prod-pigs-in-blankets",
+    name: "Pigs in Blankets — Ugly Christmas Sweatshirt",
+    slug: "pigs-in-blankets-ugly-christmas-sweatshirt",
+    collectionSlugs: ["the-christmas-era"],
+    collectionLabel: "The Christmas Era",
+    shortIntro:
+      "The ultimate Christmas sweatshirt for food lovers, dog lovers, and anyone here for the festive snacks — all-over printed unisex fleece.",
+    artworkType: "Printed Artwork",
+    materialSummary: "Recycled polyester-spandex fleece",
+    description:
+      "Featuring our playful Here For The Pigs in Blankets all-over print on a soft, cosy unisex sweatshirt. Made to order for Christmas parties, dinners, and winter lounging.",
+    detailsBullets: [
+      "All-over printed design (front, back & sleeves)",
+      "Soft recycled polyester-elastane fabric",
+      "Relaxed unisex fit for men & women",
+      "Made to order — zero overproduction",
+    ],
+    fabricAndCare: [
+      "95% recycled polyester, 5% spandex soft brushed fleece.",
+      "Machine wash cold inside out with mild detergent. Tumble dry low.",
+    ],
+    sizeAndFit: [
+      "Classic unisex relaxed fit — true to size.",
+      "Size up one size for an oversized festive jumper feel.",
+    ],
+    images: [
+      {
+        id: "pib-1",
+        url: "/slider/Cosy Christmas Market Couple.png",
+        width: 1400,
+        height: 1000,
+        alt: "Pigs in Blankets — Ugly Christmas Sweatshirt",
+      },
+    ],
+    variants: buildFixtureVariants(
+      "pib",
+      49.99,
+      [{ name: "Red & Forest", swatch: "#941F35", imageUrl: "/slider/Cosy Christmas Market Couple.png" }],
+      []
+    ),
+    isFixture: true,
+  },
+  {
     id: "prod-santas-little-troublemakers",
     name: "Santa's Little Troublemakers — Christmas Crewneck",
     slug: "santas-little-troublemakers-christmas-crewneck",
