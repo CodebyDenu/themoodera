@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { COLLECTIONS, type StoreProduct } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
+import { ShopOfferModal } from "@/components/ShopOfferModal";
 import {
   getActiveSearchTerm,
   sanitizeSearchTerm,
@@ -231,6 +232,8 @@ export function CatalogBrowser({
           <ProductCard key={product.id} product={product} priority={idx < 2} />
         ))}
       </div>
+
+      <ShopOfferModal products={sortedProducts} />
 
       {/* Transparent Dev Fixture Notice */}
       {!isLive && (
