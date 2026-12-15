@@ -494,6 +494,13 @@ export async function trackEvent(payload: TrackEventPayload): Promise<void> {
     if (payload.itemListId) gaParams.item_list_id = payload.itemListId;
     if (payload.itemListName) gaParams.item_list_name = payload.itemListName;
     if (gaItems) gaParams.items = gaItems;
+    if (
+      safeSessionGet("tme_ga_debug") === "1" ||
+      (typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/sandbox"))
+    ) {
+      gaParams.debug_mode = true;
+    }
 
     gtag("event", GA4_EVENT_MAP[payload.eventName], gaParams);
   }

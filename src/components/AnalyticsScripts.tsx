@@ -203,9 +203,25 @@ export function AnalyticsScripts() {
           }
           if(!window._tmeGoogleTagConfigured){
             window._tmeGoogleTagConfigured = true;
+            var isDebugMode = false;
+            try {
+              var sp = new URLSearchParams(window.location.search);
+              if (sp.get('ga_debug') === '1') {
+                sessionStorage.setItem('tme_ga_debug', '1');
+              } else if (sp.get('ga_debug') === '0') {
+                sessionStorage.removeItem('tme_ga_debug');
+              }
+              isDebugMode =
+                window.location.pathname.indexOf('/sandbox') === 0 ||
+                sessionStorage.getItem('tme_ga_debug') === '1';
+            } catch (e) {}
             window.gtag('js', new Date());
+            if (isDebugMode) {
+              window.gtag('set', 'debug_mode', true);
+            }
             window.gtag('config', '${ga4Id}', {
               send_page_view: false,
+              debug_mode: isDebugMode,
               linker: { domains: ['themoodera.com', 'checkout.themoodera.com'] }
             });
             window.gtag('config', '${DEFAULT_GOOGLE_ADS_ID}', {
@@ -214,7 +230,8 @@ export function AnalyticsScripts() {
             window.gtag('event', 'page_view', {
               page_path: window.location.pathname,
               page_location: ${JSON.stringify(typeof window !== "undefined" ? getAttributedPageLocation() : "")} || window.location.href,
-              page_title: document.title
+              page_title: document.title,
+              debug_mode: isDebugMode
             });
           }
         `}
