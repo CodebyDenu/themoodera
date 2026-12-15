@@ -90,7 +90,7 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
       gtag("event", "purchase", {
         send_to: targetGa4Id,
         debug_mode: true,
-        traffic_type: "internal",
+        sandbox_test: true,
         transaction_id: json.ga4Purchase.transaction_id,
         value: json.ga4Purchase.value,
         currency: json.ga4Purchase.currency,
