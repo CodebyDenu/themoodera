@@ -260,7 +260,7 @@ export const FIXTURE_PRODUCTS: StoreProduct[] = [
     ],
     variants: buildFixtureVariants(
       "ccc",
-      39.99,
+      47.65,
       [{ name: "Red", swatch: "#941F35", imageUrl: "/slider/Cosy Christmas Market Couple.png" }],
       []
     ),

@@ -162,12 +162,13 @@ function applyImageOverrides(
   };
 }
 
-// Cached Fourthwall API calls (15m revalidation); local dropped images are merged fresh outside cache.
+// Cached Fourthwall API calls (60s revalidation) so price updates sync quickly.
 async function fetchCachedFourthwallAll(): Promise<{
   products: StoreProduct[];
   isLive: boolean;
 }> {
   "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   if (!hasStorefrontToken()) {
     return { products: FIXTURE_PRODUCTS, isLive: false };
   }
@@ -203,6 +204,7 @@ async function fetchCachedFourthwallCollection(slug: string): Promise<{
   isLive: boolean;
 }> {
   "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   if (!hasStorefrontToken()) {
     return {
       products: FIXTURE_PRODUCTS.filter((p) => p.collectionSlugs.includes(slug)),
@@ -241,6 +243,7 @@ async function fetchCachedFourthwallProduct(slug: string): Promise<{
   isLive: boolean;
 }> {
   "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   if (!hasStorefrontToken()) {
     return {
       product: FIXTURE_PRODUCTS.find((p) => p.slug === slug) ?? null,
@@ -275,7 +278,7 @@ export async function fetchAllProducts(): Promise<{
   isLive: boolean;
 }> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   const [{ products, isLive }, overrides] = await Promise.all([
     fetchCachedFourthwallAll(),
     getImageOverridesMap(),
@@ -292,7 +295,7 @@ export async function fetchCollectionProducts(slug: string): Promise<{
   isLive: boolean;
 }> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   const collection = COLLECTIONS.find((c) => c.slug === slug) ?? null;
   const [{ products, isLive }, overrides] = await Promise.all([
     fetchCachedFourthwallCollection(slug),
@@ -311,7 +314,7 @@ export async function fetchProductBySlug(slug: string): Promise<{
   isLive: boolean;
 }> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   const [{ product, related, isLive }, overrides] = await Promise.all([
     fetchCachedFourthwallProduct(slug),
     getImageOverridesMap(),
