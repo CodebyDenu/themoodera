@@ -87,8 +87,9 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
       }
 
       const gtag = ensureGtagStub();
-      gtag("event", "purchase", {
-        send_to: targetGa4Id,
+      const testMeasurementId =
+        process.env.NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID?.trim() || "";
+      const purchasePayload: Record<string, unknown> = {
         debug_mode: true,
         sandbox_test: true,
         transaction_id: json.ga4Purchase.transaction_id,
@@ -97,7 +98,11 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
         tax: json.ga4Purchase.tax,
         shipping: json.ga4Purchase.shipping,
         items: json.ga4Purchase.items,
-      });
+      };
+      if (testMeasurementId) {
+        purchasePayload.send_to = testMeasurementId;
+      }
+      gtag("event", "purchase", purchasePayload);
       safeLocalSet(txKey, "sent");
       setGa4Status("dispatched");
     },
