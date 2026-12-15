@@ -50,7 +50,7 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
   const [verifiedData, setVerifiedData] =
     useState<VerifiedSessionResponse | null>(null);
   const [ga4Status, setGa4Status] = useState<
-    "idle" | "dispatched" | "deduplicated" | "consent_required"
+    "idle" | "dispatched" | "deduplicated" | "consent_required" | "live_sent"
   >("idle");
 
   const targetGa4Id =
@@ -59,7 +59,11 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
     "G-0LVM4ZG1KL";
 
   const dispatchPurchaseEvent = React.useCallback(
-    async (json: VerifiedSessionResponse, forceResend = false) => {
+    async (
+      json: VerifiedSessionResponse,
+      forceResend = false,
+      liveStream = false
+    ) => {
       if (!json.verifiedPaid || json.livemode) return;
 
       const consentGranted = safeLocalGet("tme_cookie_consent") === "granted";
@@ -68,7 +72,9 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
         return;
       }
 
-      const txKey = `tme_sandbox_tx_${json.ga4Purchase.transaction_id}`;
+      const txKey = liveStream
+        ? `tme_sandbox_live_tx_${json.ga4Purchase.transaction_id}`
+        : `tme_sandbox_tx_${json.ga4Purchase.transaction_id}`;
       if (!forceResend && safeLocalGet(txKey) === "sent") {
         setGa4Status("deduplicated");
         return;
@@ -89,24 +95,31 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
       const gtag = ensureGtagStub();
       const testMeasurementId =
         process.env.NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID?.trim() || "";
+      if (liveStream) {
+        gtag("set", "debug_mode", false);
+      }
       const purchasePayload: Record<string, unknown> = {
-        debug_mode: true,
-        sandbox_test: true,
-        transaction_id: json.ga4Purchase.transaction_id,
+        debug_mode: !liveStream,
+        transaction_id: liveStream
+          ? `${json.ga4Purchase.transaction_id}_live`
+          : json.ga4Purchase.transaction_id,
         value: json.ga4Purchase.value,
         currency: json.ga4Purchase.currency,
         tax: json.ga4Purchase.tax,
         shipping: json.ga4Purchase.shipping,
         items: json.ga4Purchase.items,
       };
-      if (testMeasurementId) {
+      if (!liveStream) {
+        purchasePayload.sandbox_test = true;
+      }
+      if (testMeasurementId && !liveStream) {
         purchasePayload.send_to = testMeasurementId;
       }
       gtag("event", "purchase", purchasePayload);
       safeLocalSet(txKey, "sent");
-      setGa4Status("dispatched");
+      setGa4Status(liveStream ? "live_sent" : "dispatched");
     },
-    [targetGa4Id]
+    []
   );
 
   useEffect(() => {
@@ -306,13 +319,15 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-forest-green text-paper-ivory text-[11px] uppercase tracking-[0.06em]">
                   <Check className="w-3.5 h-3.5" />
-                  {ga4Status === "dispatched"
-                    ? "GA4 purchase Fired (DebugView)"
-                    : ga4Status === "deduplicated"
-                      ? "Deduplicated (Already Sent)"
-                      : ga4Status === "consent_required"
-                        ? "Analytics Consent Required"
-                        : "Pending"}
+                  {ga4Status === "live_sent"
+                    ? "GA4 Live purchase Fired (Realtime)"
+                    : ga4Status === "dispatched"
+                      ? "GA4 purchase Fired (DebugView)"
+                      : ga4Status === "deduplicated"
+                        ? "Deduplicated (Already Sent)"
+                        : ga4Status === "consent_required"
+                          ? "Analytics Consent Required"
+                          : "Pending"}
                 </span>
                 {ga4Status === "consent_required" && (
                   <button
@@ -336,6 +351,19 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
                     Re-send to DebugView
                   </button>
                 )}
+                {verifiedData.verifiedPaid &&
+                  ga4Status !== "consent_required" &&
+                  ga4Status !== "live_sent" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void dispatchPurchaseEvent(verifiedData, false, true)
+                      }
+                      className="px-3 py-1 border border-vintage-cherry text-vintage-cherry text-[11px] uppercase tracking-[0.06em] hover:bg-vintage-cherry hover:text-paper-ivory transition-colors cursor-pointer"
+                    >
+                      Send Live purchase (Non-Debug)
+                    </button>
+                  )}
               </div>
             </div>
 
