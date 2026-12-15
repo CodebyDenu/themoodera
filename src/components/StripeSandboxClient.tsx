@@ -50,13 +50,59 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
   const [verifiedData, setVerifiedData] =
     useState<VerifiedSessionResponse | null>(null);
   const [ga4Status, setGa4Status] = useState<
-    "idle" | "dispatched" | "deduplicated"
+    "idle" | "dispatched" | "deduplicated" | "consent_required"
   >("idle");
 
   const targetGa4Id =
     process.env.NEXT_PUBLIC_GA4_TEST_MEASUREMENT_ID?.trim() ||
     process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim() ||
     "G-0LVM4ZG1KL";
+
+  const dispatchPurchaseEvent = React.useCallback(
+    async (json: VerifiedSessionResponse, forceResend = false) => {
+      if (!json.verifiedPaid || json.livemode) return;
+
+      const consentGranted = safeLocalGet("tme_cookie_consent") === "granted";
+      if (!consentGranted) {
+        setGa4Status("consent_required");
+        return;
+      }
+
+      const txKey = `tme_sandbox_tx_${json.ga4Purchase.transaction_id}`;
+      if (!forceResend && safeLocalGet(txKey) === "sent") {
+        setGa4Status("deduplicated");
+        return;
+      }
+
+      // Wait briefly for AnalyticsScripts' Google Tag config before firing purchase
+      for (let i = 0; i < 30; i += 1) {
+        if (
+          typeof window !== "undefined" &&
+          (window as unknown as { _tmeGoogleTagConfigured?: boolean })
+            ._tmeGoogleTagConfigured
+        ) {
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+
+      const gtag = ensureGtagStub();
+      gtag("event", "purchase", {
+        send_to: targetGa4Id,
+        debug_mode: true,
+        traffic_type: "internal",
+        transaction_id: json.ga4Purchase.transaction_id,
+        value: json.ga4Purchase.value,
+        currency: json.ga4Purchase.currency,
+        tax: json.ga4Purchase.tax,
+        shipping: json.ga4Purchase.shipping,
+        items: json.ga4Purchase.items,
+      });
+      safeLocalSet(txKey, "sent");
+      setGa4Status("dispatched");
+    },
+    [targetGa4Id]
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -75,35 +121,13 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
         };
         if (!res.ok) throw new Error(json.error || "Verification failed");
         setVerifiedData(json);
-
-        if (json.verifiedPaid && !json.livemode) {
-          const txKey = `tme_sandbox_tx_${json.ga4Purchase.transaction_id}`;
-          if (safeLocalGet(txKey) === "sent") {
-            setGa4Status("deduplicated");
-            return;
-          }
-
-          const gtag = ensureGtagStub();
-          gtag("event", "purchase", {
-            send_to: targetGa4Id,
-            debug_mode: true,
-            traffic_type: "internal",
-            transaction_id: json.ga4Purchase.transaction_id,
-            value: json.ga4Purchase.value,
-            currency: json.ga4Purchase.currency,
-            tax: json.ga4Purchase.tax,
-            shipping: json.ga4Purchase.shipping,
-            items: json.ga4Purchase.items,
-          });
-          safeLocalSet(txKey, "sent");
-          setGa4Status("dispatched");
-        }
+        await dispatchPurchaseEvent(json, false);
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : "Could not verify session.");
       })
       .finally(() => setLoading(false));
-  }, [targetGa4Id]);
+  }, [dispatchPurchaseEvent]);
 
   async function handleCheckout() {
     setError(null);
@@ -274,14 +298,40 @@ export function StripeSandboxClient({ adminEmail }: { adminEmail: string }) {
                   {verifiedData.ga4Purchase.transaction_id}
                 </h3>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-forest-green text-paper-ivory text-[11px] uppercase tracking-[0.06em]">
-                <Check className="w-3.5 h-3.5" />
-                {ga4Status === "dispatched"
-                  ? "GA4 purchase Fired (DebugView)"
-                  : ga4Status === "deduplicated"
-                    ? "Deduplicated (Already Sent)"
-                    : "Pending"}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-forest-green text-paper-ivory text-[11px] uppercase tracking-[0.06em]">
+                  <Check className="w-3.5 h-3.5" />
+                  {ga4Status === "dispatched"
+                    ? "GA4 purchase Fired (DebugView)"
+                    : ga4Status === "deduplicated"
+                      ? "Deduplicated (Already Sent)"
+                      : ga4Status === "consent_required"
+                        ? "Analytics Consent Required"
+                        : "Pending"}
+                </span>
+                {ga4Status === "consent_required" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      safeLocalSet("tme_cookie_consent", "granted");
+                      window.dispatchEvent(new Event("tme-consent-change"));
+                      void dispatchPurchaseEvent(verifiedData, true);
+                    }}
+                    className="px-3 py-1 border border-vintage-cherry text-vintage-cherry text-[11px] uppercase tracking-[0.06em] hover:bg-vintage-cherry hover:text-paper-ivory transition-colors cursor-pointer"
+                  >
+                    Accept Cookies & Send Event
+                  </button>
+                )}
+                {ga4Status === "deduplicated" && (
+                  <button
+                    type="button"
+                    onClick={() => void dispatchPurchaseEvent(verifiedData, true)}
+                    className="px-3 py-1 border border-hairline text-ink-black/75 text-[11px] uppercase tracking-[0.06em] hover:border-ink-black transition-colors cursor-pointer"
+                  >
+                    Re-send to DebugView
+                  </button>
+                )}
+              </div>
             </div>
 
             <table className="w-full text-left text-[13px] border-collapse">
